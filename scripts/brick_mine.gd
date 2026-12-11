@@ -2,7 +2,7 @@ extends Area3D
 class_name BrickMine
 
 var owner_car: ToyCar
-var _arm_timer: float = 0.35
+var _arm_timer: float = 1.0
 var _lifetime: float = 14.0
 var _pulse_time: float = 0.0
 
@@ -22,7 +22,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if _arm_timer > 0.0 and body == owner_car:
+	if body == owner_car or _arm_timer > 0.0:
 		return
 	if body is ToyCar:
 		body.apply_spin_out(1.2, 8.0)
