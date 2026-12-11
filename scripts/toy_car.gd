@@ -64,6 +64,15 @@ func _ready() -> void:
 		set_physics_process(false)
 	else:
 		camera.current = is_player
+	apply_loadout(car_data, pilot_data)
+
+
+func apply_loadout(new_car: CarData, new_pilot: PilotData) -> void:
+	car_data = new_car
+	pilot_data = new_pilot
+	_hit_resistance = 1.0
+	_weapon_cooldown_mult = 1.0
+	drift_charge_rate = 0.75
 	_apply_car_data()
 	_apply_pilot_data()
 	_apply_body_color()

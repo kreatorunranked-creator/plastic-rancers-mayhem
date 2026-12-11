@@ -33,6 +33,7 @@ const TOY_CAR_SCENE: PackedScene = preload("res://scenes/toy_car.tscn")
 @onready var banner_title: Label = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerTitle
 @onready var btn_pull_1: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull1
 @onready var btn_pull_5: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull5
+@onready var equipped_summary_label: Label = $MarginContainer/VBox/BottomBar/EquippedSummaryLabel
 @onready var btn_start_race: Button = $MarginContainer/VBox/BottomBar/BtnStartRace
 
 @onready var gacha_popup: PanelContainer = $GachaPopup
@@ -73,6 +74,7 @@ func _ready() -> void:
 	_refresh_pilot_list()
 	_select_car(_selected_car)
 	_select_pilot(_selected_pilot)
+	_update_equipped_summary()
 
 
 func _process(delta: float) -> void:
@@ -117,7 +119,7 @@ func _select_car(car: CarData) -> void:
 
 	var unlocked: bool = GameManager.is_car_unlocked(car)
 	btn_equip.disabled = not unlocked or GameManager.equipped_car == car
-	btn_equip.text = "Equipado" if GameManager.equipped_car == car else ("Equipar" if unlocked else "Bloqueado")
+	btn_equip.text = "EQUIPADO" if GameManager.equipped_car == car else ("EQUIPAR" if unlocked else "BLOQUEADO")
 
 	_update_3d_preview(car)
 
@@ -158,7 +160,7 @@ func _select_pilot(pilot: PilotData) -> void:
 
 	var unlocked: bool = GameManager.is_pilot_unlocked(pilot)
 	btn_equip_pilot.disabled = not unlocked or GameManager.equipped_pilot == pilot
-	btn_equip_pilot.text = "Equipado" if GameManager.equipped_pilot == pilot else ("Equipar" if unlocked else "Bloqueado")
+	btn_equip_pilot.text = "EQUIPADO" if GameManager.equipped_pilot == pilot else ("EQUIPAR" if unlocked else "BLOQUEADO")
 
 
 func _on_equip_pilot_pressed() -> void:
@@ -167,6 +169,7 @@ func _on_equip_pilot_pressed() -> void:
 		_refresh_pilot_list()
 		_select_pilot(_selected_pilot)
 		_update_3d_preview(_selected_car)
+		_update_equipped_summary()
 
 
 func _set_gacha_mode(pilots: bool) -> void:
@@ -181,6 +184,13 @@ func _on_equip_pressed() -> void:
 		GameManager.equip_car(_selected_car)
 		_refresh_car_list()
 		_select_car(_selected_car)
+		_update_equipped_summary()
+
+
+func _update_equipped_summary() -> void:
+	var c_name: String = GameManager.equipped_car.car_name if GameManager.equipped_car != null else "-"
+	var p_name: String = GameManager.equipped_pilot.pilot_name if GameManager.equipped_pilot != null else "-"
+	equipped_summary_label.text = "Carro Equipado: %s | Piloto Equipado: %s" % [c_name, p_name]
 
 
 func _do_gacha(amount: int) -> void:
@@ -217,6 +227,7 @@ func _do_gacha(amount: int) -> void:
 	_refresh_pilot_list()
 	_select_car(_selected_car)
 	_select_pilot(_selected_pilot)
+	_update_equipped_summary()
 
 
 func _get_car_status_text(car: CarData) -> String:
