@@ -3,7 +3,21 @@ class_name RaceHUD
 
 @onready var speed_label: Label = $MarginContainer/BottomRight/SpeedLabel
 @onready var drift_bar: ProgressBar = $MarginContainer/BottomRight/DriftBar
-@onready var lap_label: Label = $MarginContainer/TopLeft/LapLabel
+@onready var weapon_label: Label = $MarginContainer/BottomRight/WeaponLabel
+@onready var weapon_bar: ProgressBar = $MarginContainer/BottomRight/WeaponBar
+@onready var lap_label: Label = $MarginContainer/TopLeft/VBox/LapLabel
+@onready var position_label: Label = $MarginContainer/TopLeft/VBox/PositionLabel
+@onready var countdown_label: Label = $MarginContainer/CountdownLabel
+@onready var finish_panel: PanelContainer = $MarginContainer/FinishPanel
+@onready var finish_label: Label = $MarginContainer/FinishPanel/VBox/FinishLabel
+@onready var back_button: Button = $MarginContainer/FinishPanel/VBox/BackButton
+
+
+func _ready() -> void:
+	finish_panel.visible = false
+	back_button.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes/garage_menu.tscn")
+	)
 
 
 func update_speed(speed_kmh: float) -> void:
@@ -12,6 +26,31 @@ func update_speed(speed_kmh: float) -> void:
 
 func update_lap(lap: int) -> void:
 	lap_label.text = "Volta %d" % lap
+
+
+func update_position(pos: int, total: int) -> void:
+	position_label.text = "%dº / %d" % [pos, total]
+
+
+func show_countdown(text: String) -> void:
+	countdown_label.visible = text != ""
+	countdown_label.text = text
+
+
+func show_finish(pos: int, reward_coins: int) -> void:
+	finish_label.text = "Corrida Finalizada!\nPosicao: %dº\nRecompensa: +%d Fichas" % [pos, reward_coins]
+	finish_panel.visible = true
+
+
+func update_weapon(remaining: float, max_cooldown: float, w_name: String) -> void:
+	var ready_ratio: float = 1.0 - (remaining / maxf(max_cooldown, 0.01))
+	weapon_bar.value = clampf(ready_ratio, 0.0, 1.0) * 100.0
+	if remaining <= 0.0:
+		weapon_label.text = "%s [ESPACO]" % w_name
+		weapon_bar.modulate = Color(0.25, 0.95, 0.45, 1.0)
+	else:
+		weapon_label.text = "%s (%.1fs)" % [w_name, remaining]
+		weapon_bar.modulate = Color(0.5, 0.52, 0.58, 1.0)
 
 
 func update_drift(charge: float, is_drifting: bool, is_boosting: bool) -> void:

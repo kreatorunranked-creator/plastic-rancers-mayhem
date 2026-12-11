@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="CarData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/car_data.gd" id="1_cd"]
+
+[resource]
+script = ExtResource("1_cd")
+car_name = "Dart Racer"
+rarity = 0
+primary_color = Color(0.92, 0.22, 0.18, 1)
+max_speed = 27.5
+acceleration = 32.0
+turn_speed = 2.7
+mass_factor = 0.9
+weapon_type = 0
+weapon_cooldown = 2.5

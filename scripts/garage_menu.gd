@@ -1,0 +1,178 @@
+extends Control
+class_name GarageMenu
+
+const TOY_CAR_SCENE: PackedScene = preload("res://scenes/toy_car.tscn")
+
+@onready var coins_label: Label = $MarginContainer/VBox/TopBar/CoinsLabel
+@onready var btn_debug_coins: Button = $MarginContainer/VBox/TopBar/BtnDebugCoins
+@onready var btn_tab_garage: Button = $MarginContainer/VBox/TopBar/BtnTabGarage
+@onready var btn_tab_pilots: Button = $MarginContainer/VBox/TopBar/BtnTabPilots
+@onready var btn_tab_gacha: Button = $MarginContainer/VBox/TopBar/BtnTabGacha
+
+@onready var turntable: Node3D = $MarginContainer/VBox/MainContent/ViewportPanel/SubViewportContainer/SubViewport/Turntable
+
+@onready var garage_tab: VBoxContainer = $MarginContainer/VBox/MainContent/SidePanel/GarageTab
+@onready var pilots_tab: VBoxContainer = $MarginContainer/VBox/MainContent/SidePanel/PilotsTab
+@onready var gacha_tab: VBoxContainer = $MarginContainer/VBox/MainContent/SidePanel/GachaTab
+
+@onready var car_list: VBoxContainer = $MarginContainer/VBox/MainContent/SidePanel/GarageTab/CarList
+@onready var car_info_label: Label = $MarginContainer/VBox/MainContent/SidePanel/GarageTab/CarInfoLabel
+@onready var speed_bar: ProgressBar = $MarginContainer/VBox/MainContent/SidePanel/GarageTab/SpeedBar
+@onready var weight_bar: ProgressBar = $MarginContainer/VBox/MainContent/SidePanel/GarageTab/WeightBar
+@onready var weapon_info_label: Label = $MarginContainer/VBox/MainContent/SidePanel/GarageTab/WeaponInfoLabel
+@onready var btn_equip: Button = $MarginContainer/VBox/MainContent/SidePanel/GarageTab/BtnEquip
+
+@onready var btn_pull_1: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull1
+@onready var btn_pull_5: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull5
+@onready var btn_start_race: Button = $MarginContainer/VBox/BottomBar/BtnStartRace
+
+@onready var gacha_popup: PanelContainer = $GachaPopup
+@onready var gacha_results_list: VBoxContainer = $GachaPopup/VBox/ResultsList
+@onready var btn_close_popup: Button = $GachaPopup/VBox/BtnClosePopup
+
+var _selected_car: CarData
+var _preview_car: ToyCar
+
+
+func _ready() -> void:
+	GameManager.coins_changed.connect(_on_coins_changed)
+	_on_coins_changed(GameManager.coins)
+
+	btn_debug_coins.pressed.connect(func() -> void: GameManager.add_coins(500))
+	btn_tab_garage.pressed.connect(func() -> void: _switch_tab(0))
+	btn_tab_pilots.pressed.connect(func() -> void: _switch_tab(1))
+	btn_tab_gacha.pressed.connect(func() -> void: _switch_tab(2))
+
+	btn_equip.pressed.connect(_on_equip_pressed)
+	btn_pull_1.pressed.connect(func() -> void: _do_gacha(1))
+	btn_pull_5.pressed.connect(func() -> void: _do_gacha(5))
+	btn_close_popup.pressed.connect(func() -> void: gacha_popup.visible = false)
+	btn_start_race.pressed.connect(func() -> void:
+		get_tree().change_scene_to_file("res://scenes/test_track.tscn")
+	)
+
+	_selected_car = GameManager.equipped_car
+	_switch_tab(0)
+	_refresh_car_list()
+	_select_car(_selected_car)
+
+
+func _process(delta: float) -> void:
+	turntable.rotate_y(0.7 * delta)
+
+
+func _on_coins_changed(new_coins: int) -> void:
+	coins_label.text = "Fichas: %d" % new_coins
+
+
+func _switch_tab(idx: int) -> void:
+	garage_tab.visible = idx == 0
+	pilots_tab.visible = idx == 1
+	gacha_tab.visible = idx == 2
+
+
+func _refresh_car_list() -> void:
+	for child: Node in car_list.get_children():
+		child.queue_free()
+
+	for car: CarData in GameManager.all_cars:
+		var btn: Button = Button.new()
+		var status: String = _get_car_status_text(car)
+		btn.text = "[%s] %s (%s)" % [_get_rarity_name(car.rarity), car.car_name, status]
+		btn.modulate = _get_rarity_color(car.rarity)
+		btn.pressed.connect(func() -> void: _select_car(car))
+		car_list.add_child(btn)
+
+
+func _select_car(car: CarData) -> void:
+	if car == null:
+		return
+	_selected_car = car
+
+	var status: String = _get_car_status_text(car)
+	car_info_label.text = "%s [%s] - %s" % [car.car_name, _get_rarity_name(car.rarity), status]
+	car_info_label.modulate = _get_rarity_color(car.rarity)
+
+	speed_bar.value = (car.max_speed / 32.0) * 100.0
+	weight_bar.value = (car.mass_factor / 1.6) * 100.0
+	weapon_info_label.text = "Arma: %s" % _get_weapon_name(car.weapon_type)
+
+	var unlocked: bool = GameManager.is_car_unlocked(car)
+	btn_equip.disabled = not unlocked or GameManager.equipped_car == car
+	btn_equip.text = "Equipado" if GameManager.equipped_car == car else ("Equipar" if unlocked else "Bloqueado")
+
+	_update_3d_preview(car)
+
+
+func _update_3d_preview(car: CarData) -> void:
+	if _preview_car != null:
+		_preview_car.queue_free()
+	_preview_car = TOY_CAR_SCENE.instantiate() as ToyCar
+	_preview_car.car_data = car
+	_preview_car.is_showcase = true
+	_preview_car.position = Vector3(0, 0.5, 0)
+	turntable.add_child(_preview_car)
+
+
+func _on_equip_pressed() -> void:
+	if _selected_car != null:
+		GameManager.equip_car(_selected_car)
+		_refresh_car_list()
+		_select_car(_selected_car)
+
+
+func _do_gacha(amount: int) -> void:
+	var results: Array[Dictionary] = GameManager.pull_car_gacha(amount)
+	if results.is_empty():
+		return
+
+	for child: Node in gacha_results_list.get_children():
+		child.queue_free()
+
+	for item: Dictionary in results:
+		var car: CarData = item["car"]
+		var dup: bool = item["is_duplicate"]
+		var lbl: Label = Label.new()
+		lbl.text = "[%s] %s%s" % [
+			_get_rarity_name(car.rarity),
+			car.car_name,
+			" (Duplicata: +50 Fichas)" if dup else " (NOVO!)"
+		]
+		lbl.modulate = _get_rarity_color(car.rarity)
+		gacha_results_list.add_child(lbl)
+
+	gacha_popup.visible = true
+	_refresh_car_list()
+	_select_car(_selected_car)
+
+
+func _get_car_status_text(car: CarData) -> String:
+	if GameManager.equipped_car == car:
+		return "Equipado"
+	elif GameManager.is_car_unlocked(car):
+		return "Desbloqueado"
+	return "Bloqueado"
+
+
+func _get_rarity_name(rarity: CarData.Rarity) -> String:
+	match rarity:
+		CarData.Rarity.R: return "R"
+		CarData.Rarity.SR: return "SR"
+		CarData.Rarity.SSR: return "SSR"
+	return "R"
+
+
+func _get_rarity_color(rarity: CarData.Rarity) -> Color:
+	match rarity:
+		CarData.Rarity.R: return Color(0.35, 0.68, 1.0, 1.0)
+		CarData.Rarity.SR: return Color(0.75, 0.42, 1.0, 1.0)
+		CarData.Rarity.SSR: return Color(1.0, 0.82, 0.2, 1.0)
+	return Color.WHITE
+
+
+func _get_weapon_name(w: CarData.WeaponType) -> String:
+	match w:
+		CarData.WeaponType.FOAM_DART: return "Dardo de Espuma"
+		CarData.WeaponType.SHOCKWAVE: return "Onda de Choque"
+		CarData.WeaponType.BRICK_MINE: return "Mina de Bloco"
+	return "Nenhuma"

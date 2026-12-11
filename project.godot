@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="Novo Projeto de Jogo"
-run/main_scene="res://scenes/test_track.tscn"
+run/main_scene="res://scenes/garage_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
+
+[autoload]
+
+GameManager="*res://scripts/autoload/game_manager.gd"
 
 [display]
 

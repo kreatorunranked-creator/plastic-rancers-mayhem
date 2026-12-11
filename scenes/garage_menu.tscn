@@ -1,0 +1,274 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/garage_menu.gd" id="1_gm"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_Panel"]
+bg_color = Color(0.11, 0.12, 0.15, 0.95)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 16
+content_margin_top = 16
+content_margin_right = 16
+content_margin_bottom = 16
+
+[sub_resource type="Environment" id="Env_Garage"]
+background_mode = 1
+background_color = Color(0.12, 0.14, 0.18, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.85, 0.88, 0.92, 1)
+ambient_light_energy = 0.8
+
+[sub_resource type="CylinderMesh" id="Mesh_Platform"]
+top_radius = 2.2
+bottom_radius = 2.4
+height = 0.25
+
+[sub_resource type="CylinderShape3D" id="Shape_Platform"]
+height = 0.25
+radius = 2.4
+
+[node name="GarageMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_gm")
+
+[node name="Bg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.07, 0.08, 0.1, 1)
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="VBox" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TopBar" type="HBoxContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnTabGarage" type="Button" parent="MarginContainer/VBox/TopBar"]
+custom_minimum_size = Vector2(120, 40)
+layout_mode = 2
+text = "Garagem"
+
+[node name="BtnTabPilots" type="Button" parent="MarginContainer/VBox/TopBar"]
+custom_minimum_size = Vector2(150, 40)
+layout_mode = 2
+text = "Pilotos (Em Breve)"
+
+[node name="BtnTabGacha" type="Button" parent="MarginContainer/VBox/TopBar"]
+custom_minimum_size = Vector2(130, 40)
+layout_mode = 2
+text = "Invocacao"
+
+[node name="Spacer" type="Control" parent="MarginContainer/VBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CoinsLabel" type="Label" parent="MarginContainer/VBox/TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 22
+text = "Fichas: 500"
+
+[node name="BtnDebugCoins" type="Button" parent="MarginContainer/VBox/TopBar"]
+custom_minimum_size = Vector2(160, 40)
+layout_mode = 2
+text = "+500 Fichas (Debug)"
+
+[node name="MainContent" type="HBoxContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="ViewportPanel" type="PanelContainer" parent="MarginContainer/VBox/MainContent"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_Panel")
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="MarginContainer/VBox/MainContent/ViewportPanel"]
+layout_mode = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="MarginContainer/VBox/MainContent/ViewportPanel/SubViewportContainer"]
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(500, 400)
+render_target_update_mode = 4
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="MarginContainer/VBox/MainContent/ViewportPanel/SubViewportContainer/SubViewport"]
+environment = SubResource("Env_Garage")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="MarginContainer/VBox/MainContent/ViewportPanel/SubViewportContainer/SubViewport"]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 8, 0)
+
+[node name="Camera3D" type="Camera3D" parent="MarginContainer/VBox/MainContent/ViewportPanel/SubViewportContainer/SubViewport"]
+transform = Transform3D(0.866025, -0.17101, 0.469846, 0, 0.939693, 0.34202, -0.5, -0.296198, 0.813798, 2.4, 2.2, 4.0)
+fov = 50.0
+
+[node name="Turntable" type="Node3D" parent="MarginContainer/VBox/MainContent/ViewportPanel/SubViewportContainer/SubViewport"]
+
+[node name="Platform" type="MeshInstance3D" parent="MarginContainer/VBox/MainContent/ViewportPanel/SubViewportContainer/SubViewport/Turntable"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+mesh = SubResource("Mesh_Platform")
+
+[node name="PlatformBody" type="StaticBody3D" parent="MarginContainer/VBox/MainContent/ViewportPanel/SubViewportContainer/SubViewport/Turntable"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MarginContainer/VBox/MainContent/ViewportPanel/SubViewportContainer/SubViewport/Turntable/PlatformBody"]
+shape = SubResource("Shape_Platform")
+
+[node name="SidePanel" type="PanelContainer" parent="MarginContainer/VBox/MainContent"]
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_Panel")
+
+[node name="GarageTab" type="VBoxContainer" parent="MarginContainer/VBox/MainContent/SidePanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GarageTab"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Seus Carrinhos"
+
+[node name="CarList" type="VBoxContainer" parent="MarginContainer/VBox/MainContent/SidePanel/GarageTab"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBox/MainContent/SidePanel/GarageTab"]
+layout_mode = 2
+
+[node name="CarInfoLabel" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GarageTab"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Dart Racer [R]"
+
+[node name="SpeedLbl" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GarageTab"]
+layout_mode = 2
+text = "Velocidade"
+
+[node name="SpeedBar" type="ProgressBar" parent="MarginContainer/VBox/MainContent/SidePanel/GarageTab"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+show_percentage = false
+
+[node name="WeightLbl" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GarageTab"]
+layout_mode = 2
+text = "Peso"
+
+[node name="WeightBar" type="ProgressBar" parent="MarginContainer/VBox/MainContent/SidePanel/GarageTab"]
+custom_minimum_size = Vector2(0, 14)
+layout_mode = 2
+show_percentage = false
+
+[node name="WeaponInfoLabel" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GarageTab"]
+layout_mode = 2
+text = "Arma: Dardo de Espuma"
+
+[node name="BtnEquip" type="Button" parent="MarginContainer/VBox/MainContent/SidePanel/GarageTab"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Equipado"
+
+[node name="PilotsTab" type="VBoxContainer" parent="MarginContainer/VBox/MainContent/SidePanel"]
+visible = false
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/PilotsTab"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Sistema de Pilotos em breve!"
+
+[node name="GachaTab" type="VBoxContainer" parent="MarginContainer/VBox/MainContent/SidePanel"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="BannerTitle" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.2, 1)
+theme_override_font_sizes/font_size = 20
+text = "Caixa de Brinquedos - Serie 1"
+
+[node name="RatesLabel" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab"]
+layout_mode = 2
+text = "Taxas: R (70%) | SR (25%) | SSR (5%)
+Duplicata: +50 Fichas"
+
+[node name="BtnPull1" type="Button" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "Invocar 1x (100 Fichas)"
+
+[node name="BtnPull5" type="Button" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "Invocar 5x (450 Fichas)"
+
+[node name="BottomBar" type="HBoxContainer" parent="MarginContainer/VBox"]
+layout_mode = 2
+alignment = 2
+
+[node name="BtnStartRace" type="Button" parent="MarginContainer/VBox/BottomBar"]
+custom_minimum_size = Vector2(260, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "INICIAR CORRIDA"
+
+[node name="GachaPopup" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -200.0
+offset_top = -140.0
+offset_right = 200.0
+offset_bottom = 140.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_Panel")
+
+[node name="VBox" type="VBoxContainer" parent="GachaPopup"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="GachaPopup/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Resultado da Invocacao"
+horizontal_alignment = 1
+
+[node name="ResultsList" type="VBoxContainer" parent="GachaPopup/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+
+[node name="BtnClosePopup" type="Button" parent="GachaPopup/VBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Fechar"
