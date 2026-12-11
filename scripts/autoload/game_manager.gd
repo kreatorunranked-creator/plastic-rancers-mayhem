@@ -17,6 +17,12 @@ var equipped_pilot: PilotData
 var pilot_levels: Dictionary = {}
 var pilot_pity: int = 0
 
+var selected_track: String = "res://scenes/test_track.tscn"
+var available_tracks: Array[Dictionary] = [
+	{"name": "Pista 1 - Arena Base", "path": "res://scenes/test_track.tscn"},
+	{"name": "Pista 2 - Circuito de Obstaculos", "path": "res://scenes/second_track.tscn"}
+]
+
 
 func _ready() -> void:
 	all_cars = [

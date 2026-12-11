@@ -8,6 +8,9 @@ class_name AIDriver
 var _car: ToyCar
 var _waypoints: Array[Marker3D] = []
 var _current_waypoint: int = 0
+var _stuck_timer: float = 0.0
+var _unstuck_timer: float = 0.0
+var _unstuck_steer: float = 1.0
 
 
 func _ready() -> void:
@@ -20,9 +23,24 @@ func _ready() -> void:
 					_waypoints.append(child)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _car == null or _car.is_player or not _car.controls_enabled or _waypoints.is_empty():
 		return
+
+	if _unstuck_timer > 0.0:
+		_unstuck_timer = maxf(0.0, _unstuck_timer - delta)
+		_car.set_control_inputs(-0.85, _unstuck_steer, false)
+		return
+
+	if _car.velocity.length() < 2.0:
+		_stuck_timer += delta
+		if _stuck_timer >= 0.8:
+			_stuck_timer = 0.0
+			_unstuck_timer = 0.7
+			_unstuck_steer = 1.0 if randf() > 0.5 else -1.0
+			return
+	else:
+		_stuck_timer = 0.0
 
 	var target: Vector3 = _waypoints[_current_waypoint].global_position
 	var to_target: Vector3 = target - _car.global_position

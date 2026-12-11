@@ -39,6 +39,7 @@ var _drift_dir: float = 0.0
 var _drift_charge: float = 0.0
 var _boost_timer: float = 0.0
 var _slow_timer: float = 0.0
+var _wet_timer: float = 0.0
 var _spin_timer: float = 0.0
 var external_impulse: Vector3 = Vector3.ZERO
 var _impulse_decay_rate: float = 1.0 / 0.6
@@ -105,6 +106,10 @@ func apply_spin_out(duration: float = 1.2, upward_pop: float = 8.0) -> void:
 	_trigger_hit_feedback()
 
 
+func apply_wet_surface(duration: float = 0.6) -> void:
+	_wet_timer = maxf(_wet_timer, duration)
+
+
 func _trigger_hit_feedback() -> void:
 	_flash_timer = 0.2
 	if is_player:
@@ -130,6 +135,8 @@ func _physics_process(delta: float) -> void:
 		_boost_timer = maxf(0.0, _boost_timer - delta)
 	if _slow_timer > 0.0:
 		_slow_timer = maxf(0.0, _slow_timer - delta)
+	if _wet_timer > 0.0:
+		_wet_timer = maxf(0.0, _wet_timer - delta)
 	if _spin_timer > 0.0:
 		_spin_timer = maxf(0.0, _spin_timer - delta)
 		car_visual.rotate_y(12.0 * delta)
@@ -162,6 +169,8 @@ func _physics_process(delta: float) -> void:
 	var speed_factor: float = clampf(absf(_forward_speed) / 8.0, 0.0, 1.0)
 	var reverse_sign: float = -1.0 if _forward_speed < -0.5 else 1.0
 	var active_turn: float = steer
+	if _wet_timer > 0.0:
+		active_turn *= 0.45
 
 	if _is_drifting:
 		active_turn = (_drift_dir * 0.75 + steer * 0.45) * drift_turn_multiplier
@@ -173,6 +182,9 @@ func _physics_process(delta: float) -> void:
 	if _is_drifting:
 		var side_dir: Vector3 = global_transform.basis.x
 		target_vel += side_dir * (_drift_dir * 4.5)
+	elif _wet_timer > 0.0:
+		var side_dir: Vector3 = global_transform.basis.x
+		target_vel += side_dir * (-steer * 10.5)
 
 	velocity.x = target_vel.x + external_impulse.x
 	velocity.z = target_vel.z + external_impulse.z

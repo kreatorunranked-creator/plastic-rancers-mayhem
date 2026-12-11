@@ -36,6 +36,7 @@ const TOY_CAR_SCENE: PackedScene = preload("res://scenes/toy_car.tscn")
 @onready var btn_pull_1: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull1
 @onready var btn_pull_5: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull5
 @onready var equipped_summary_label: Label = $MarginContainer/VBox/BottomBar/EquippedSummaryLabel
+@onready var track_selector: OptionButton = $MarginContainer/VBox/BottomBar/TrackSelector
 @onready var btn_start_race: Button = $MarginContainer/VBox/BottomBar/BtnStartRace
 
 @onready var gacha_popup: PanelContainer = $GachaPopup
@@ -66,8 +67,9 @@ func _ready() -> void:
 	btn_pull_5.pressed.connect(func() -> void: _do_gacha(10))
 	btn_close_popup.pressed.connect(func() -> void: gacha_popup.visible = false)
 	btn_start_race.pressed.connect(func() -> void:
-		get_tree().change_scene_to_file("res://scenes/test_track.tscn")
+		get_tree().change_scene_to_file(GameManager.selected_track)
 	)
+	_setup_track_selector()
 
 	_selected_car = GameManager.equipped_car
 	_selected_pilot = GameManager.equipped_pilot
@@ -252,6 +254,18 @@ func _on_reset_save_pressed() -> void:
 	_select_car(GameManager.equipped_car)
 	_select_pilot(GameManager.equipped_pilot)
 	_update_equipped_summary()
+
+
+func _setup_track_selector() -> void:
+	track_selector.clear()
+	for i: int in GameManager.available_tracks.size():
+		var t: Dictionary = GameManager.available_tracks[i]
+		track_selector.add_item(str(t["name"]), i)
+		if str(t["path"]) == GameManager.selected_track:
+			track_selector.select(i)
+	track_selector.item_selected.connect(func(idx: int) -> void:
+		GameManager.selected_track = str(GameManager.available_tracks[idx]["path"])
+	)
 	_update_pity_label()
 
 
