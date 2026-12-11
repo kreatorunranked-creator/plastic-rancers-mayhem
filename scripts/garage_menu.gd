@@ -5,6 +5,7 @@ const TOY_CAR_SCENE: PackedScene = preload("res://scenes/toy_car.tscn")
 
 @onready var coins_label: Label = $MarginContainer/VBox/TopBar/CoinsLabel
 @onready var btn_debug_coins: Button = $MarginContainer/VBox/TopBar/BtnDebugCoins
+@onready var btn_reset_save: Button = $MarginContainer/VBox/TopBar/BtnResetSave
 @onready var btn_tab_garage: Button = $MarginContainer/VBox/TopBar/BtnTabGarage
 @onready var btn_tab_pilots: Button = $MarginContainer/VBox/TopBar/BtnTabPilots
 @onready var btn_tab_gacha: Button = $MarginContainer/VBox/TopBar/BtnTabGacha
@@ -51,6 +52,7 @@ func _ready() -> void:
 	_on_coins_changed(GameManager.coins)
 
 	btn_debug_coins.pressed.connect(func() -> void: GameManager.add_coins(500))
+	btn_reset_save.pressed.connect(_on_reset_save_pressed)
 	btn_tab_garage.pressed.connect(func() -> void: _switch_tab(0))
 	btn_tab_pilots.pressed.connect(func() -> void: _switch_tab(1))
 	btn_tab_gacha.pressed.connect(func() -> void: _switch_tab(2))
@@ -227,6 +229,15 @@ func _do_gacha(amount: int) -> void:
 	_refresh_pilot_list()
 	_select_car(_selected_car)
 	_select_pilot(_selected_pilot)
+	_update_equipped_summary()
+
+
+func _on_reset_save_pressed() -> void:
+	GameManager.reset_progress()
+	_refresh_car_list()
+	_refresh_pilot_list()
+	_select_car(GameManager.equipped_car)
+	_select_pilot(GameManager.equipped_pilot)
 	_update_equipped_summary()
 
 

@@ -31,10 +31,13 @@ func _ready() -> void:
 		unlocked_pilots.append(all_pilots[0])
 		equipped_pilot = all_pilots[0]
 
+	_load_from_save()
+
 
 func add_coins(amount: int) -> void:
 	coins = maxi(0, coins + amount)
 	coins_changed.emit(coins)
+	_save_progress()
 
 
 func is_car_unlocked(car: CarData) -> bool:
@@ -44,6 +47,7 @@ func is_car_unlocked(car: CarData) -> bool:
 func equip_car(car: CarData) -> void:
 	if is_car_unlocked(car):
 		equipped_car = car
+		_save_progress()
 
 
 func is_pilot_unlocked(pilot: PilotData) -> bool:
@@ -53,6 +57,7 @@ func is_pilot_unlocked(pilot: PilotData) -> bool:
 func equip_pilot(pilot: PilotData) -> void:
 	if is_pilot_unlocked(pilot):
 		equipped_pilot = pilot
+		_save_progress()
 
 
 func pull_pilot_gacha(amount: int) -> Array[Dictionary]:
@@ -77,6 +82,7 @@ func pull_pilot_gacha(amount: int) -> Array[Dictionary]:
 			"bonus_coins": 50 if duplicate else 0
 		})
 
+	_save_progress()
 	return results
 
 
@@ -88,6 +94,78 @@ func _pick_pilot_by_rarity(rarity: int) -> PilotData:
 	if pool.is_empty():
 		return all_pilots[0]
 	return pool[randi() % pool.size()]
+
+
+func reset_progress() -> void:
+	SaveSystem.delete_save()
+	coins = 500
+	unlocked_cars.clear()
+	if not all_cars.is_empty():
+		unlocked_cars.append(all_cars[0])
+		equipped_car = all_cars[0]
+	else:
+		equipped_car = null
+
+	unlocked_pilots.clear()
+	if not all_pilots.is_empty():
+		unlocked_pilots.append(all_pilots[0])
+		equipped_pilot = all_pilots[0]
+	else:
+		equipped_pilot = null
+
+	coins_changed.emit(coins)
+
+
+func _save_progress() -> void:
+	var car_ids: Array[String] = []
+	for c: CarData in unlocked_cars:
+		car_ids.append(c.resource_path)
+
+	var pilot_ids: Array[String] = []
+	for p: PilotData in unlocked_pilots:
+		pilot_ids.append(p.resource_path)
+
+	SaveSystem.save_game({
+		"coins": coins,
+		"unlocked_car_ids": car_ids,
+		"equipped_car_id": equipped_car.resource_path if equipped_car != null else "",
+		"unlocked_pilot_ids": pilot_ids,
+		"equipped_pilot_id": equipped_pilot.resource_path if equipped_pilot != null else ""
+	})
+
+
+func _load_from_save() -> void:
+	var data: Dictionary = SaveSystem.load_game()
+	if data.is_empty():
+		return
+
+	coins = int(data.get("coins", 500))
+
+	var saved_cars: Array = data.get("unlocked_car_ids", [])
+	if not saved_cars.is_empty():
+		unlocked_cars.clear()
+		for c: CarData in all_cars:
+			if c.resource_path in saved_cars:
+				unlocked_cars.append(c)
+
+	var eq_car_id: String = str(data.get("equipped_car_id", ""))
+	for c: CarData in unlocked_cars:
+		if c.resource_path == eq_car_id:
+			equipped_car = c
+			break
+
+	var saved_pilots: Array = data.get("unlocked_pilot_ids", [])
+	if not saved_pilots.is_empty():
+		unlocked_pilots.clear()
+		for p: PilotData in all_pilots:
+			if p.resource_path in saved_pilots:
+				unlocked_pilots.append(p)
+
+	var eq_pilot_id: String = str(data.get("equipped_pilot_id", ""))
+	for p: PilotData in unlocked_pilots:
+		if p.resource_path == eq_pilot_id:
+			equipped_pilot = p
+			break
 
 
 func pull_car_gacha(amount: int) -> Array[Dictionary]:
@@ -112,6 +190,7 @@ func pull_car_gacha(amount: int) -> Array[Dictionary]:
 			"bonus_coins": 50 if duplicate else 0
 		})
 
+	_save_progress()
 	return results
 
 
