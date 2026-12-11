@@ -73,9 +73,9 @@ layout_mode = 2
 text = "Garagem"
 
 [node name="BtnTabPilots" type="Button" parent="MarginContainer/VBox/TopBar"]
-custom_minimum_size = Vector2(150, 40)
+custom_minimum_size = Vector2(120, 40)
 layout_mode = 2
-text = "Pilotos (Em Breve)"
+text = "Pilotos"
 
 [node name="BtnTabGacha" type="Button" parent="MarginContainer/VBox/TopBar"]
 custom_minimum_size = Vector2(130, 40)
@@ -195,16 +195,58 @@ text = "Equipado"
 [node name="PilotsTab" type="VBoxContainer" parent="MarginContainer/VBox/MainContent/SidePanel"]
 visible = false
 layout_mode = 2
+theme_override_constants/separation = 10
 
-[node name="Label" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/PilotsTab"]
+[node name="Title" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/PilotsTab"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Seus Pilotos"
+
+[node name="PilotList" type="VBoxContainer" parent="MarginContainer/VBox/MainContent/SidePanel/PilotsTab"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBox/MainContent/SidePanel/PilotsTab"]
+layout_mode = 2
+
+[node name="PilotInfoLabel" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/PilotsTab"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
-text = "Sistema de Pilotos em breve!"
+text = "Rookie Brick [R]"
+
+[node name="PassiveNameLabel" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/PilotsTab"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.82, 0.25, 1)
+text = "Passiva: Drift Rapido"
+
+[node name="PassiveDescLabel" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/PilotsTab"]
+layout_mode = 2
+text = "Carrega a barra de drift 25% mais rapido."
+autowrap_mode = 3
+
+[node name="BtnEquipPilot" type="Button" parent="MarginContainer/VBox/MainContent/SidePanel/PilotsTab"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+text = "Equipado"
 
 [node name="GachaTab" type="VBoxContainer" parent="MarginContainer/VBox/MainContent/SidePanel"]
 visible = false
 layout_mode = 2
 theme_override_constants/separation = 14
+
+[node name="BannerSwitch" type="HBoxContainer" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BtnBannerCars" type="Button" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Banner Carros"
+
+[node name="BtnBannerPilots" type="Button" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Banner Pilotos"
 
 [node name="BannerTitle" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab"]
 layout_mode = 2

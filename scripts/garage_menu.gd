@@ -22,6 +22,15 @@ const TOY_CAR_SCENE: PackedScene = preload("res://scenes/toy_car.tscn")
 @onready var weapon_info_label: Label = $MarginContainer/VBox/MainContent/SidePanel/GarageTab/WeaponInfoLabel
 @onready var btn_equip: Button = $MarginContainer/VBox/MainContent/SidePanel/GarageTab/BtnEquip
 
+@onready var pilot_list: VBoxContainer = $MarginContainer/VBox/MainContent/SidePanel/PilotsTab/PilotList
+@onready var pilot_info_label: Label = $MarginContainer/VBox/MainContent/SidePanel/PilotsTab/PilotInfoLabel
+@onready var passive_name_label: Label = $MarginContainer/VBox/MainContent/SidePanel/PilotsTab/PassiveNameLabel
+@onready var passive_desc_label: Label = $MarginContainer/VBox/MainContent/SidePanel/PilotsTab/PassiveDescLabel
+@onready var btn_equip_pilot: Button = $MarginContainer/VBox/MainContent/SidePanel/PilotsTab/BtnEquipPilot
+
+@onready var btn_banner_cars: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch/BtnBannerCars
+@onready var btn_banner_pilots: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch/BtnBannerPilots
+@onready var banner_title: Label = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerTitle
 @onready var btn_pull_1: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull1
 @onready var btn_pull_5: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull5
 @onready var btn_start_race: Button = $MarginContainer/VBox/BottomBar/BtnStartRace
@@ -31,7 +40,9 @@ const TOY_CAR_SCENE: PackedScene = preload("res://scenes/toy_car.tscn")
 @onready var btn_close_popup: Button = $GachaPopup/VBox/BtnClosePopup
 
 var _selected_car: CarData
+var _selected_pilot: PilotData
 var _preview_car: ToyCar
+var _gacha_mode_pilots: bool = false
 
 
 func _ready() -> void:
@@ -44,6 +55,9 @@ func _ready() -> void:
 	btn_tab_gacha.pressed.connect(func() -> void: _switch_tab(2))
 
 	btn_equip.pressed.connect(_on_equip_pressed)
+	btn_equip_pilot.pressed.connect(_on_equip_pilot_pressed)
+	btn_banner_cars.pressed.connect(func() -> void: _set_gacha_mode(false))
+	btn_banner_pilots.pressed.connect(func() -> void: _set_gacha_mode(true))
 	btn_pull_1.pressed.connect(func() -> void: _do_gacha(1))
 	btn_pull_5.pressed.connect(func() -> void: _do_gacha(5))
 	btn_close_popup.pressed.connect(func() -> void: gacha_popup.visible = false)
@@ -52,9 +66,13 @@ func _ready() -> void:
 	)
 
 	_selected_car = GameManager.equipped_car
+	_selected_pilot = GameManager.equipped_pilot
+	_set_gacha_mode(false)
 	_switch_tab(0)
 	_refresh_car_list()
+	_refresh_pilot_list()
 	_select_car(_selected_car)
+	_select_pilot(_selected_pilot)
 
 
 func _process(delta: float) -> void:
@@ -109,9 +127,53 @@ func _update_3d_preview(car: CarData) -> void:
 		_preview_car.queue_free()
 	_preview_car = TOY_CAR_SCENE.instantiate() as ToyCar
 	_preview_car.car_data = car
+	_preview_car.pilot_data = GameManager.equipped_pilot
 	_preview_car.is_showcase = true
 	_preview_car.position = Vector3(0, 0.5, 0)
 	turntable.add_child(_preview_car)
+
+
+func _refresh_pilot_list() -> void:
+	for child: Node in pilot_list.get_children():
+		child.queue_free()
+
+	for pilot: PilotData in GameManager.all_pilots:
+		var btn: Button = Button.new()
+		var status: String = _get_pilot_status_text(pilot)
+		btn.text = "[%s] %s (%s)" % [_get_rarity_name(pilot.rarity), pilot.pilot_name, status]
+		btn.modulate = _get_rarity_color(pilot.rarity)
+		btn.pressed.connect(func() -> void: _select_pilot(pilot))
+		pilot_list.add_child(btn)
+
+
+func _select_pilot(pilot: PilotData) -> void:
+	if pilot == null:
+		return
+	_selected_pilot = pilot
+	var status: String = _get_pilot_status_text(pilot)
+	pilot_info_label.text = "%s [%s] - %s" % [pilot.pilot_name, _get_rarity_name(pilot.rarity), status]
+	pilot_info_label.modulate = _get_rarity_color(pilot.rarity)
+	passive_name_label.text = "Passiva: %s" % pilot.passive_name
+	passive_desc_label.text = pilot.passive_description
+
+	var unlocked: bool = GameManager.is_pilot_unlocked(pilot)
+	btn_equip_pilot.disabled = not unlocked or GameManager.equipped_pilot == pilot
+	btn_equip_pilot.text = "Equipado" if GameManager.equipped_pilot == pilot else ("Equipar" if unlocked else "Bloqueado")
+
+
+func _on_equip_pilot_pressed() -> void:
+	if _selected_pilot != null:
+		GameManager.equip_pilot(_selected_pilot)
+		_refresh_pilot_list()
+		_select_pilot(_selected_pilot)
+		_update_3d_preview(_selected_car)
+
+
+func _set_gacha_mode(pilots: bool) -> void:
+	_gacha_mode_pilots = pilots
+	banner_title.text = "Pilotos - Serie 1" if pilots else "Caixa de Brinquedos - Serie 1"
+	btn_banner_cars.disabled = not pilots
+	btn_banner_pilots.disabled = pilots
 
 
 func _on_equip_pressed() -> void:
@@ -122,7 +184,7 @@ func _on_equip_pressed() -> void:
 
 
 func _do_gacha(amount: int) -> void:
-	var results: Array[Dictionary] = GameManager.pull_car_gacha(amount)
+	var results: Array[Dictionary] = GameManager.pull_pilot_gacha(amount) if _gacha_mode_pilots else GameManager.pull_car_gacha(amount)
 	if results.is_empty():
 		return
 
@@ -130,20 +192,31 @@ func _do_gacha(amount: int) -> void:
 		child.queue_free()
 
 	for item: Dictionary in results:
-		var car: CarData = item["car"]
 		var dup: bool = item["is_duplicate"]
 		var lbl: Label = Label.new()
-		lbl.text = "[%s] %s%s" % [
-			_get_rarity_name(car.rarity),
-			car.car_name,
-			" (Duplicata: +50 Fichas)" if dup else " (NOVO!)"
-		]
-		lbl.modulate = _get_rarity_color(car.rarity)
+		if _gacha_mode_pilots:
+			var pilot: PilotData = item["pilot"]
+			lbl.text = "[%s] %s%s" % [
+				_get_rarity_name(pilot.rarity),
+				pilot.pilot_name,
+				" (Duplicata: +50 Fichas)" if dup else " (NOVO!)"
+			]
+			lbl.modulate = _get_rarity_color(pilot.rarity)
+		else:
+			var car: CarData = item["car"]
+			lbl.text = "[%s] %s%s" % [
+				_get_rarity_name(car.rarity),
+				car.car_name,
+				" (Duplicata: +50 Fichas)" if dup else " (NOVO!)"
+			]
+			lbl.modulate = _get_rarity_color(car.rarity)
 		gacha_results_list.add_child(lbl)
 
 	gacha_popup.visible = true
 	_refresh_car_list()
+	_refresh_pilot_list()
 	_select_car(_selected_car)
+	_select_pilot(_selected_pilot)
 
 
 func _get_car_status_text(car: CarData) -> String:
@@ -154,19 +227,27 @@ func _get_car_status_text(car: CarData) -> String:
 	return "Bloqueado"
 
 
-func _get_rarity_name(rarity: CarData.Rarity) -> String:
+func _get_pilot_status_text(pilot: PilotData) -> String:
+	if GameManager.equipped_pilot == pilot:
+		return "Equipado"
+	elif GameManager.is_pilot_unlocked(pilot):
+		return "Desbloqueado"
+	return "Bloqueado"
+
+
+func _get_rarity_name(rarity: int) -> String:
 	match rarity:
-		CarData.Rarity.R: return "R"
-		CarData.Rarity.SR: return "SR"
-		CarData.Rarity.SSR: return "SSR"
+		0: return "R"
+		1: return "SR"
+		2: return "SSR"
 	return "R"
 
 
-func _get_rarity_color(rarity: CarData.Rarity) -> Color:
+func _get_rarity_color(rarity: int) -> Color:
 	match rarity:
-		CarData.Rarity.R: return Color(0.35, 0.68, 1.0, 1.0)
-		CarData.Rarity.SR: return Color(0.75, 0.42, 1.0, 1.0)
-		CarData.Rarity.SSR: return Color(1.0, 0.82, 0.2, 1.0)
+		0: return Color(0.35, 0.68, 1.0, 1.0)
+		1: return Color(0.75, 0.42, 1.0, 1.0)
+		2: return Color(1.0, 0.82, 0.2, 1.0)
 	return Color.WHITE
 
 

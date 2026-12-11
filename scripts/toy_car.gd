@@ -5,6 +5,7 @@ signal speed_changed(speed_kmh: float)
 signal drift_charge_changed(charge: float, is_drifting: bool, is_boosting: bool)
 
 @export var car_data: CarData
+@export var pilot_data: PilotData
 @export var is_player: bool = true
 @export var is_showcase: bool = false
 @export var controls_enabled: bool = true
@@ -25,6 +26,8 @@ signal drift_charge_changed(charge: float, is_drifting: bool, is_boosting: bool)
 
 @onready var car_visual: Node3D = $CarVisual
 @onready var pilot_socket: Node3D = $CarVisual/PilotSocket
+@onready var pilot_head: MeshInstance3D = $CarVisual/PilotSocket/Head
+@onready var pilot_torso: MeshInstance3D = $CarVisual/PilotSocket/Torso
 @onready var weapon_socket: Node3D = $CarVisual/WeaponSocket
 @onready var weapon_controller: WeaponController = $WeaponController
 @onready var chassis_mesh: MeshInstance3D = $CarVisual/Chassis
@@ -42,6 +45,8 @@ var _impulse_decay_rate: float = 1.0 / 0.6
 var _flash_timer: float = 0.0
 var _shake_timer: float = 0.0
 var _pilot_lean: float = 0.0
+var _hit_resistance: float = 1.0
+var _weapon_cooldown_mult: float = 1.0
 
 var _input_throttle: float = 0.0
 var _input_steer: float = 0.0
@@ -60,8 +65,9 @@ func _ready() -> void:
 	else:
 		camera.current = is_player
 	_apply_car_data()
+	_apply_pilot_data()
 	_apply_body_color()
-	weapon_controller.setup(self, weapon_socket, car_data)
+	weapon_controller.setup(self, weapon_socket, car_data, _weapon_cooldown_mult)
 
 
 func set_control_inputs(throttle: float, steer: float, drift_held: bool) -> void:
@@ -75,18 +81,18 @@ func fire_weapon() -> bool:
 
 
 func apply_hit_impulse(impulse: Vector3, slow_duration: float = 0.0, twist_rad: float = 0.0) -> void:
-	external_impulse += impulse / maxf(mass_factor, 0.2)
+	external_impulse += (impulse * _hit_resistance) / maxf(mass_factor, 0.2)
 	if slow_duration > 0.0:
-		_slow_timer = maxf(_slow_timer, slow_duration)
+		_slow_timer = maxf(_slow_timer, slow_duration * _hit_resistance)
 	if twist_rad != 0.0:
-		car_visual.rotate_y(twist_rad)
+		car_visual.rotate_y(twist_rad * _hit_resistance)
 	_trigger_hit_feedback()
 
 
 func apply_spin_out(duration: float = 1.2, upward_pop: float = 8.0) -> void:
-	_spin_timer = maxf(_spin_timer, duration)
+	_spin_timer = maxf(_spin_timer, duration * _hit_resistance)
 	_forward_speed *= 0.4
-	external_impulse.y = maxf(external_impulse.y, upward_pop / maxf(mass_factor, 0.2))
+	external_impulse.y = maxf(external_impulse.y, (upward_pop * _hit_resistance) / maxf(mass_factor, 0.2))
 	_trigger_hit_feedback()
 
 
@@ -224,6 +230,29 @@ func _apply_car_data() -> void:
 	acceleration = car_data.acceleration
 	turn_speed = car_data.turn_speed
 	mass_factor = car_data.mass_factor
+
+
+func _apply_pilot_data() -> void:
+	if pilot_data == null:
+		return
+	var head_mat: StandardMaterial3D = StandardMaterial3D.new()
+	head_mat.albedo_color = pilot_data.helmet_color
+	head_mat.roughness = 0.18
+	pilot_head.material_override = head_mat
+
+	var torso_mat: StandardMaterial3D = StandardMaterial3D.new()
+	torso_mat.albedo_color = pilot_data.visor_color
+	torso_mat.roughness = 0.3
+	pilot_torso.material_override = torso_mat
+
+	match pilot_data.passive_type:
+		PilotData.PassiveType.FAST_DRIFT:
+			drift_charge_rate *= 1.25
+		PilotData.PassiveType.FAST_RELOAD:
+			_weapon_cooldown_mult = 0.7
+		PilotData.PassiveType.APEX_OVERDRIVE:
+			max_speed *= 1.15
+			_hit_resistance = 0.5
 
 
 func _apply_body_color() -> void:

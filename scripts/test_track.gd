@@ -14,7 +14,9 @@ const TOTAL_LAPS: int = 3
 func _ready() -> void:
 	if GameManager.equipped_car != null:
 		player_car.car_data = GameManager.equipped_car
-		player_car._ready()
+	if GameManager.equipped_pilot != null:
+		player_car.pilot_data = GameManager.equipped_pilot
+	player_car._ready()
 
 	player_car.speed_changed.connect(hud.update_speed)
 	player_car.drift_charge_changed.connect(hud.update_drift)

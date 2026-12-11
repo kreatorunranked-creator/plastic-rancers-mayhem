@@ -10,12 +10,12 @@ var _max_cooldown: float = 3.0
 var _cooldown_timer: float = 0.0
 
 
-func setup(car: ToyCar, socket: Node3D, data: CarData) -> void:
+func setup(car: ToyCar, socket: Node3D, data: CarData, cooldown_mult: float = 1.0) -> void:
 	_car = car
 	_socket = socket
 	if data != null:
 		_weapon_type = data.weapon_type
-		_max_cooldown = data.weapon_cooldown
+		_max_cooldown = data.weapon_cooldown * cooldown_mult
 	_build_weapon_mesh()
 	cooldown_updated.emit(_cooldown_timer, _max_cooldown, get_weapon_label())
 

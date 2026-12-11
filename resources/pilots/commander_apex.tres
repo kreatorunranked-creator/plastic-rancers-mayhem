@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PilotData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/pilot_data.gd" id="1_pd"]
+
+[resource]
+script = ExtResource("1_pd")
+pilot_name = "Commander Apex"
+rarity = 2
+helmet_color = Color(1, 0.82, 0.18, 1)
+visor_color = Color(0.92, 0.18, 0.18, 1)
+passive_name = "Apex Overdrive"
+passive_description = "+15% velocidade maxima e -50% knockback/stun."
+passive_type = 2

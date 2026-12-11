@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PilotData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/pilot_data.gd" id="1_pd"]
+
+[resource]
+script = ExtResource("1_pd")
+pilot_name = "Captain Nitro"
+rarity = 1
+helmet_color = Color(0.62, 0.25, 0.92, 1)
+visor_color = Color(1, 0.45, 0.1, 1)
+passive_name = "Recarga Rapida"
+passive_description = "Reduz o cooldown da arma em 30%."
+passive_type = 1
