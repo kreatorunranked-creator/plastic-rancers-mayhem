@@ -1,0 +1,101 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/toy_car.gd" id="1_script"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_car"]
+size = Vector3(1.5, 0.8, 2.5)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Body"]
+albedo_color = Color(0.92, 0.22, 0.18, 1)
+roughness = 0.22
+
+[sub_resource type="BoxMesh" id="Mesh_Chassis"]
+material = SubResource("Mat_Body")
+size = Vector3(1.4, 0.45, 2.4)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Accent"]
+albedo_color = Color(0.95, 0.78, 0.15, 1)
+roughness = 0.25
+
+[sub_resource type="BoxMesh" id="Mesh_Spoiler"]
+material = SubResource("Mat_Accent")
+size = Vector3(1.3, 0.12, 0.35)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Wheel"]
+albedo_color = Color(0.12, 0.12, 0.14, 1)
+roughness = 0.6
+
+[sub_resource type="CylinderMesh" id="Mesh_Wheel"]
+material = SubResource("Mat_Wheel")
+top_radius = 0.32
+bottom_radius = 0.32
+height = 0.25
+
+[sub_resource type="StandardMaterial3D" id="Mat_PilotSuit"]
+albedo_color = Color(0.18, 0.52, 0.92, 1)
+roughness = 0.3
+
+[sub_resource type="BoxMesh" id="Mesh_Torso"]
+material = SubResource("Mat_PilotSuit")
+size = Vector3(0.45, 0.45, 0.32)
+
+[sub_resource type="StandardMaterial3D" id="Mat_Helmet"]
+albedo_color = Color(0.96, 0.96, 0.96, 1)
+roughness = 0.15
+
+[sub_resource type="BoxMesh" id="Mesh_Head"]
+material = SubResource("Mat_Helmet")
+size = Vector3(0.36, 0.36, 0.36)
+
+[node name="ToyCar" type="CharacterBody3D"]
+floor_max_angle = 0.95
+script = ExtResource("1_script")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("BoxShape3D_car")
+
+[node name="CarVisual" type="Node3D" parent="."]
+
+[node name="Chassis" type="MeshInstance3D" parent="CarVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("Mesh_Chassis")
+
+[node name="Spoiler" type="MeshInstance3D" parent="CarVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 1.05)
+mesh = SubResource("Mesh_Spoiler")
+
+[node name="WheelFL" type="MeshInstance3D" parent="CarVisual"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, -0.75, 0.32, -0.75)
+mesh = SubResource("Mesh_Wheel")
+
+[node name="WheelFR" type="MeshInstance3D" parent="CarVisual"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0.75, 0.32, -0.75)
+mesh = SubResource("Mesh_Wheel")
+
+[node name="WheelRL" type="MeshInstance3D" parent="CarVisual"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, -0.75, 0.32, 0.75)
+mesh = SubResource("Mesh_Wheel")
+
+[node name="WheelRR" type="MeshInstance3D" parent="CarVisual"]
+transform = Transform3D(-4.37114e-08, -1, 0, 1, -4.37114e-08, 0, 0, 0, 1, 0.75, 0.32, 0.75)
+mesh = SubResource("Mesh_Wheel")
+
+[node name="PilotSocket" type="Node3D" parent="CarVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, 0.1)
+
+[node name="Torso" type="MeshInstance3D" parent="CarVisual/PilotSocket"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("Mesh_Torso")
+
+[node name="Head" type="MeshInstance3D" parent="CarVisual/PilotSocket"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("Mesh_Head")
+
+[node name="SpringArm3D" type="SpringArm3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 2.2, 0)
+spring_length = 6.2
+
+[node name="Camera3D" type="Camera3D" parent="SpringArm3D"]
+current = true
+fov = 68.0
