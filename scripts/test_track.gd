@@ -12,7 +12,12 @@ const TOTAL_LAPS: int = 3
 
 
 func _ready() -> void:
-	player_car.apply_loadout(GameManager.equipped_car, GameManager.equipped_pilot)
+	player_car.apply_loadout(
+		GameManager.equipped_car,
+		GameManager.equipped_pilot,
+		GameManager.get_car_level(GameManager.equipped_car),
+		GameManager.get_pilot_level(GameManager.equipped_pilot)
+	)
 
 	player_car.speed_changed.connect(hud.update_speed)
 	player_car.drift_charge_changed.connect(hud.update_drift)

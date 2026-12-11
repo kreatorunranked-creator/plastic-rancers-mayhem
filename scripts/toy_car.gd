@@ -67,14 +67,14 @@ func _ready() -> void:
 	apply_loadout(car_data, pilot_data)
 
 
-func apply_loadout(new_car: CarData, new_pilot: PilotData) -> void:
+func apply_loadout(new_car: CarData, new_pilot: PilotData, car_lvl: int = 1, pilot_lvl: int = 1) -> void:
 	car_data = new_car
 	pilot_data = new_pilot
 	_hit_resistance = 1.0
 	_weapon_cooldown_mult = 1.0
 	drift_charge_rate = 0.75
-	_apply_car_data()
-	_apply_pilot_data()
+	_apply_car_data(car_lvl)
+	_apply_pilot_data(pilot_lvl)
 	_apply_body_color()
 	weapon_controller.setup(self, weapon_socket, car_data, _weapon_cooldown_mult)
 
@@ -231,19 +231,21 @@ func _update_hit_feedback(delta: float) -> void:
 			camera.v_offset = 0.0
 
 
-func _apply_car_data() -> void:
+func _apply_car_data(car_lvl: int = 1) -> void:
 	if car_data == null:
 		return
+	var mult: float = 1.0 + float(maxi(0, car_lvl - 1)) * 0.05
 	body_color = car_data.primary_color
-	max_speed = car_data.max_speed
-	acceleration = car_data.acceleration
+	max_speed = car_data.max_speed * mult
+	acceleration = car_data.acceleration * mult
 	turn_speed = car_data.turn_speed
-	mass_factor = car_data.mass_factor
+	mass_factor = car_data.mass_factor * mult
 
 
-func _apply_pilot_data() -> void:
+func _apply_pilot_data(pilot_lvl: int = 1) -> void:
 	if pilot_data == null:
 		return
+	var bonus: float = float(maxi(0, pilot_lvl - 1)) * 0.05
 	var head_mat: StandardMaterial3D = StandardMaterial3D.new()
 	head_mat.albedo_color = pilot_data.helmet_color
 	head_mat.roughness = 0.18
@@ -256,12 +258,12 @@ func _apply_pilot_data() -> void:
 
 	match pilot_data.passive_type:
 		PilotData.PassiveType.FAST_DRIFT:
-			drift_charge_rate *= 1.25
+			drift_charge_rate *= (1.25 + bonus)
 		PilotData.PassiveType.FAST_RELOAD:
-			_weapon_cooldown_mult = 0.7
+			_weapon_cooldown_mult = maxf(0.35, 0.70 - bonus)
 		PilotData.PassiveType.APEX_OVERDRIVE:
-			max_speed *= 1.15
-			_hit_resistance = 0.5
+			max_speed *= (1.15 + bonus)
+			_hit_resistance = maxf(0.2, 0.50 - bonus)
 
 
 func _apply_body_color() -> void:

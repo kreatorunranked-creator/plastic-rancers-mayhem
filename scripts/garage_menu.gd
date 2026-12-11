@@ -32,6 +32,7 @@ const TOY_CAR_SCENE: PackedScene = preload("res://scenes/toy_car.tscn")
 @onready var btn_banner_cars: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch/BtnBannerCars
 @onready var btn_banner_pilots: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch/BtnBannerPilots
 @onready var banner_title: Label = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerTitle
+@onready var pity_label: Label = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/PityLabel
 @onready var btn_pull_1: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull1
 @onready var btn_pull_5: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull5
 @onready var equipped_summary_label: Label = $MarginContainer/VBox/BottomBar/EquippedSummaryLabel
@@ -51,7 +52,7 @@ func _ready() -> void:
 	GameManager.coins_changed.connect(_on_coins_changed)
 	_on_coins_changed(GameManager.coins)
 
-	btn_debug_coins.pressed.connect(func() -> void: GameManager.add_coins(500))
+	btn_debug_coins.pressed.connect(func() -> void: GameManager.add_coins(3000))
 	btn_reset_save.pressed.connect(_on_reset_save_pressed)
 	btn_tab_garage.pressed.connect(func() -> void: _switch_tab(0))
 	btn_tab_pilots.pressed.connect(func() -> void: _switch_tab(1))
@@ -62,7 +63,7 @@ func _ready() -> void:
 	btn_banner_cars.pressed.connect(func() -> void: _set_gacha_mode(false))
 	btn_banner_pilots.pressed.connect(func() -> void: _set_gacha_mode(true))
 	btn_pull_1.pressed.connect(func() -> void: _do_gacha(1))
-	btn_pull_5.pressed.connect(func() -> void: _do_gacha(5))
+	btn_pull_5.pressed.connect(func() -> void: _do_gacha(10))
 	btn_close_popup.pressed.connect(func() -> void: gacha_popup.visible = false)
 	btn_start_race.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://scenes/test_track.tscn")
@@ -100,7 +101,8 @@ func _refresh_car_list() -> void:
 	for car: CarData in GameManager.all_cars:
 		var btn: Button = Button.new()
 		var status: String = _get_car_status_text(car)
-		btn.text = "[%s] %s (%s)" % [_get_rarity_name(car.rarity), car.car_name, status]
+		var lvl: int = GameManager.get_car_level(car)
+		btn.text = "[%s] %s Lv.%d (%s)" % [_get_rarity_name(car.rarity), car.car_name, lvl, status]
 		btn.modulate = _get_rarity_color(car.rarity)
 		btn.pressed.connect(func() -> void: _select_car(car))
 		car_list.add_child(btn)
@@ -112,7 +114,8 @@ func _select_car(car: CarData) -> void:
 	_selected_car = car
 
 	var status: String = _get_car_status_text(car)
-	car_info_label.text = "%s [%s] - %s" % [car.car_name, _get_rarity_name(car.rarity), status]
+	var lvl: int = GameManager.get_car_level(car)
+	car_info_label.text = "%s [%s] Lv.%d - %s" % [car.car_name, _get_rarity_name(car.rarity), lvl, status]
 	car_info_label.modulate = _get_rarity_color(car.rarity)
 
 	speed_bar.value = (car.max_speed / 32.0) * 100.0
@@ -144,7 +147,8 @@ func _refresh_pilot_list() -> void:
 	for pilot: PilotData in GameManager.all_pilots:
 		var btn: Button = Button.new()
 		var status: String = _get_pilot_status_text(pilot)
-		btn.text = "[%s] %s (%s)" % [_get_rarity_name(pilot.rarity), pilot.pilot_name, status]
+		var lvl: int = GameManager.get_pilot_level(pilot)
+		btn.text = "[%s] %s Lv.%d (%s)" % [_get_rarity_name(pilot.rarity), pilot.pilot_name, lvl, status]
 		btn.modulate = _get_rarity_color(pilot.rarity)
 		btn.pressed.connect(func() -> void: _select_pilot(pilot))
 		pilot_list.add_child(btn)
@@ -155,7 +159,8 @@ func _select_pilot(pilot: PilotData) -> void:
 		return
 	_selected_pilot = pilot
 	var status: String = _get_pilot_status_text(pilot)
-	pilot_info_label.text = "%s [%s] - %s" % [pilot.pilot_name, _get_rarity_name(pilot.rarity), status]
+	var lvl: int = GameManager.get_pilot_level(pilot)
+	pilot_info_label.text = "%s [%s] Lv.%d - %s" % [pilot.pilot_name, _get_rarity_name(pilot.rarity), lvl, status]
 	pilot_info_label.modulate = _get_rarity_color(pilot.rarity)
 	passive_name_label.text = "Passiva: %s" % pilot.passive_name
 	passive_desc_label.text = pilot.passive_description
@@ -179,6 +184,12 @@ func _set_gacha_mode(pilots: bool) -> void:
 	banner_title.text = "Pilotos - Serie 1" if pilots else "Caixa de Brinquedos - Serie 1"
 	btn_banner_cars.disabled = not pilots
 	btn_banner_pilots.disabled = pilots
+	_update_pity_label()
+
+
+func _update_pity_label() -> void:
+	var current_pity: int = GameManager.pilot_pity if _gacha_mode_pilots else GameManager.car_pity
+	pity_label.text = "Pity SSR: %d / %d" % [current_pity, GameManager.PITY_MAX]
 
 
 func _on_equip_pressed() -> void:
@@ -205,13 +216,14 @@ func _do_gacha(amount: int) -> void:
 
 	for item: Dictionary in results:
 		var dup: bool = item["is_duplicate"]
+		var new_lvl: int = int(item.get("new_level", 1))
 		var lbl: Label = Label.new()
 		if _gacha_mode_pilots:
 			var pilot: PilotData = item["pilot"]
 			lbl.text = "[%s] %s%s" % [
 				_get_rarity_name(pilot.rarity),
 				pilot.pilot_name,
-				" (Duplicata: +50 Fichas)" if dup else " (NOVO!)"
+				" (Lv.%d +25 Fichas)" % new_lvl if dup else " (NOVO!)"
 			]
 			lbl.modulate = _get_rarity_color(pilot.rarity)
 		else:
@@ -219,12 +231,13 @@ func _do_gacha(amount: int) -> void:
 			lbl.text = "[%s] %s%s" % [
 				_get_rarity_name(car.rarity),
 				car.car_name,
-				" (Duplicata: +50 Fichas)" if dup else " (NOVO!)"
+				" (Lv.%d +25 Fichas)" % new_lvl if dup else " (NOVO!)"
 			]
 			lbl.modulate = _get_rarity_color(car.rarity)
 		gacha_results_list.add_child(lbl)
 
 	gacha_popup.visible = true
+	_update_pity_label()
 	_refresh_car_list()
 	_refresh_pilot_list()
 	_select_car(_selected_car)
@@ -239,6 +252,7 @@ func _on_reset_save_pressed() -> void:
 	_select_car(GameManager.equipped_car)
 	_select_pilot(GameManager.equipped_pilot)
 	_update_equipped_summary()
+	_update_pity_label()
 
 
 func _get_car_status_text(car: CarData) -> String:

@@ -2,14 +2,20 @@ extends Node
 
 signal coins_changed(new_coins: int)
 
-var coins: int = 500
+const PITY_MAX: int = 15
+
+var coins: int = 3000
 var all_cars: Array[CarData] = []
 var unlocked_cars: Array[CarData] = []
 var equipped_car: CarData
+var car_levels: Dictionary = {}
+var car_pity: int = 0
 
 var all_pilots: Array[PilotData] = []
 var unlocked_pilots: Array[PilotData] = []
 var equipped_pilot: PilotData
+var pilot_levels: Dictionary = {}
+var pilot_pity: int = 0
 
 
 func _ready() -> void:
@@ -60,8 +66,20 @@ func equip_pilot(pilot: PilotData) -> void:
 		_save_progress()
 
 
+func get_car_level(car: CarData) -> int:
+	if car == null:
+		return 1
+	return int(car_levels.get(car.resource_path, 1))
+
+
+func get_pilot_level(pilot: PilotData) -> int:
+	if pilot == null:
+		return 1
+	return int(pilot_levels.get(pilot.resource_path, 1))
+
+
 func pull_pilot_gacha(amount: int) -> Array[Dictionary]:
-	var cost: int = 100 if amount == 1 else 450
+	var cost: int = amount * 150
 	if coins < cost:
 		return []
 
@@ -69,17 +87,24 @@ func pull_pilot_gacha(amount: int) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 
 	for i: int in amount:
-		var rolled_rarity: CarData.Rarity = _roll_rarity()
+		pilot_pity += 1
+		var rolled_rarity: CarData.Rarity = CarData.Rarity.SSR if pilot_pity >= PITY_MAX else _roll_rarity()
+		if rolled_rarity == CarData.Rarity.SSR:
+			pilot_pity = 0
 		var pilot: PilotData = _pick_pilot_by_rarity(rolled_rarity)
 		var duplicate: bool = is_pilot_unlocked(pilot)
 		if duplicate:
-			add_coins(50)
+			var next_lvl: int = get_pilot_level(pilot) + 1
+			pilot_levels[pilot.resource_path] = next_lvl
+			add_coins(25)
 		else:
 			unlocked_pilots.append(pilot)
+			pilot_levels[pilot.resource_path] = 1
 		results.append({
 			"pilot": pilot,
 			"is_duplicate": duplicate,
-			"bonus_coins": 50 if duplicate else 0
+			"bonus_coins": 25 if duplicate else 0,
+			"new_level": get_pilot_level(pilot)
 		})
 
 	_save_progress()
@@ -98,7 +123,11 @@ func _pick_pilot_by_rarity(rarity: int) -> PilotData:
 
 func reset_progress() -> void:
 	SaveSystem.delete_save()
-	coins = 500
+	coins = 3000
+	car_pity = 0
+	pilot_pity = 0
+	car_levels.clear()
+	pilot_levels.clear()
 	unlocked_cars.clear()
 	if not all_cars.is_empty():
 		unlocked_cars.append(all_cars[0])
@@ -129,8 +158,12 @@ func _save_progress() -> void:
 		"coins": coins,
 		"unlocked_car_ids": car_ids,
 		"equipped_car_id": equipped_car.resource_path if equipped_car != null else "",
+		"car_levels": car_levels,
+		"car_pity": car_pity,
 		"unlocked_pilot_ids": pilot_ids,
-		"equipped_pilot_id": equipped_pilot.resource_path if equipped_pilot != null else ""
+		"equipped_pilot_id": equipped_pilot.resource_path if equipped_pilot != null else "",
+		"pilot_levels": pilot_levels,
+		"pilot_pity": pilot_pity
 	})
 
 
@@ -139,7 +172,15 @@ func _load_from_save() -> void:
 	if data.is_empty():
 		return
 
-	coins = int(data.get("coins", 500))
+	coins = int(data.get("coins", 3000))
+	car_pity = int(data.get("car_pity", 0))
+	pilot_pity = int(data.get("pilot_pity", 0))
+	var saved_car_lvls: Variant = data.get("car_levels", {})
+	if typeof(saved_car_lvls) == TYPE_DICTIONARY:
+		car_levels = (saved_car_lvls as Dictionary).duplicate()
+	var saved_pilot_lvls: Variant = data.get("pilot_levels", {})
+	if typeof(saved_pilot_lvls) == TYPE_DICTIONARY:
+		pilot_levels = (saved_pilot_lvls as Dictionary).duplicate()
 
 	var saved_cars: Array = data.get("unlocked_car_ids", [])
 	if not saved_cars.is_empty():
@@ -169,7 +210,7 @@ func _load_from_save() -> void:
 
 
 func pull_car_gacha(amount: int) -> Array[Dictionary]:
-	var cost: int = 100 if amount == 1 else 450
+	var cost: int = amount * 150
 	if coins < cost:
 		return []
 
@@ -177,17 +218,24 @@ func pull_car_gacha(amount: int) -> Array[Dictionary]:
 	var results: Array[Dictionary] = []
 
 	for i: int in amount:
-		var rolled_rarity: CarData.Rarity = _roll_rarity()
+		car_pity += 1
+		var rolled_rarity: CarData.Rarity = CarData.Rarity.SSR if car_pity >= PITY_MAX else _roll_rarity()
+		if rolled_rarity == CarData.Rarity.SSR:
+			car_pity = 0
 		var car: CarData = _pick_car_by_rarity(rolled_rarity)
 		var duplicate: bool = is_car_unlocked(car)
 		if duplicate:
-			add_coins(50)
+			var next_lvl: int = get_car_level(car) + 1
+			car_levels[car.resource_path] = next_lvl
+			add_coins(25)
 		else:
 			unlocked_cars.append(car)
+			car_levels[car.resource_path] = 1
 		results.append({
 			"car": car,
 			"is_duplicate": duplicate,
-			"bonus_coins": 50 if duplicate else 0
+			"bonus_coins": 25 if duplicate else 0,
+			"new_level": get_car_level(car)
 		})
 
 	_save_progress()
@@ -198,7 +246,7 @@ func _roll_rarity() -> CarData.Rarity:
 	var roll: float = randf()
 	if roll < 0.70:
 		return CarData.Rarity.R
-	elif roll < 0.95:
+	elif roll < 0.99:
 		return CarData.Rarity.SR
 	return CarData.Rarity.SSR
 
