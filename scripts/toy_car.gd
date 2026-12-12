@@ -41,6 +41,7 @@ var _boost_timer: float = 0.0
 var _slow_timer: float = 0.0
 var _wet_timer: float = 0.0
 var _spin_timer: float = 0.0
+var _bump_sfx_timer: float = 0.0
 var external_impulse: Vector3 = Vector3.ZERO
 var _impulse_decay_rate: float = 1.0 / 0.6
 var _flash_timer: float = 0.0
@@ -116,6 +117,11 @@ func _trigger_hit_feedback() -> void:
 		_shake_timer = 0.22
 
 
+func add_camera_shake(duration: float = 0.15) -> void:
+	if is_player:
+		_shake_timer = maxf(_shake_timer, duration)
+
+
 func _physics_process(delta: float) -> void:
 	if is_player:
 		if controls_enabled:
@@ -142,6 +148,8 @@ func _physics_process(delta: float) -> void:
 		car_visual.rotate_y(12.0 * delta)
 	else:
 		car_visual.rotation.y = lerpf(car_visual.rotation.y, _drift_dir * 0.22 if _is_drifting else 0.0, 10.0 * delta)
+	if _bump_sfx_timer > 0.0:
+		_bump_sfx_timer = maxf(0.0, _bump_sfx_timer - delta)
 
 	var throttle: float = 0.0 if _spin_timer > 0.0 else _input_throttle
 	var steer: float = 0.0 if _spin_timer > 0.0 else _input_steer
@@ -223,6 +231,20 @@ func _handle_car_collisions() -> void:
 				var force: float = rel_speed * 0.55 * (mass_factor / maxf(other.mass_factor, 0.2))
 				other.external_impulse += push_dir * force
 				external_impulse -= push_dir * (force * 0.35 * (other.mass_factor / maxf(mass_factor, 0.2)))
+				_bump_feedback(col.get_position())
+		elif other is StaticBody3D:
+			if absf(col.get_normal().y) < 0.7:
+				_bump_feedback(col.get_position())
+
+
+func _bump_feedback(world_position: Vector3) -> void:
+	if _bump_sfx_timer > 0.0:
+		return
+	_bump_sfx_timer = 0.35
+	ImpactFX.burst(get_parent(), world_position, Color(0.95, 0.85, 0.55), 4, 0.8, 0.18)
+	if is_player:
+		AudioManager.play("bump", 0.14, -6.0)
+		_shake_timer = maxf(_shake_timer, 0.12)
 
 
 func _update_hit_feedback(delta: float) -> void:

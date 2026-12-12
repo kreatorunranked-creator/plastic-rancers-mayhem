@@ -70,6 +70,9 @@ func _on_checkpoint_reached(index: int, car: ToyCar) -> void:
 					_finish_race()
 				else:
 					hud.update_lap(car.current_lap)
+					hud.pulse_lap()
+					hud.flash(Color(0.3, 0.8, 1.0, 0.3))
+					AudioManager.play("lap", 0.04, -2.0)
 
 
 func _finish_race() -> void:
@@ -85,6 +88,8 @@ func _finish_race() -> void:
 	var reward: int = 250 if player_pos == 1 else 150
 	GameManager.add_coins(reward)
 	hud.show_finish(player_pos, reward)
+	hud.flash(Color(1.0, 0.85, 0.25, 0.5), 0.6)
+	AudioManager.play("finish", 0.03)
 
 
 func _update_race_positions() -> void:

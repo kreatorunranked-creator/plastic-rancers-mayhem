@@ -12,12 +12,34 @@ class_name RaceHUD
 @onready var finish_label: Label = $MarginContainer/FinishPanel/VBox/FinishLabel
 @onready var back_button: Button = $MarginContainer/FinishPanel/VBox/BackButton
 
+var _flash_rect: ColorRect
+
 
 func _ready() -> void:
 	finish_panel.visible = false
 	back_button.pressed.connect(func() -> void:
 		get_tree().change_scene_to_file("res://scenes/garage_menu.tscn")
 	)
+	_flash_rect = ColorRect.new()
+	_flash_rect.color = Color(1, 1, 1, 0)
+	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_flash_rect)
+	_flash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+func flash(color: Color = Color(1, 1, 1, 0.4), duration: float = 0.35) -> void:
+	if _flash_rect == null:
+		return
+	_flash_rect.color = color
+	var tween: Tween = create_tween()
+	tween.tween_property(_flash_rect, "color:a", 0.0, duration)
+
+
+func pulse_lap() -> void:
+	lap_label.pivot_offset = lap_label.size * 0.5
+	var tween: Tween = create_tween()
+	tween.tween_property(lap_label, "scale", Vector2(1.3, 1.3), 0.09)
+	tween.tween_property(lap_label, "scale", Vector2.ONE, 0.18)
 
 
 func update_speed(speed_kmh: float) -> void:
@@ -40,6 +62,10 @@ func show_countdown(text: String) -> void:
 func show_finish(pos: int, reward_coins: int) -> void:
 	finish_label.text = "Corrida Finalizada!\nPosicao: %dº\nRecompensa: +%d Fichas" % [pos, reward_coins]
 	finish_panel.visible = true
+	finish_panel.pivot_offset = finish_panel.size * 0.5
+	finish_panel.scale = Vector2(0.85, 0.85)
+	var tween: Tween = create_tween()
+	tween.tween_property(finish_panel, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func update_weapon(remaining: float, max_cooldown: float, w_name: String) -> void:

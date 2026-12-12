@@ -26,4 +26,6 @@ func _on_body_entered(body: Node3D) -> void:
 		return
 	if body is ToyCar:
 		body.apply_spin_out(1.2, 8.0)
+		AudioManager.play("explosion", 0.06, 0.0, 0.8)
+		ImpactFX.burst(get_parent(), global_position, Color(0.95, 0.3, 0.2), 12, 2.2, 0.4)
 		queue_free()

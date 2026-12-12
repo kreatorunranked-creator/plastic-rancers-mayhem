@@ -143,6 +143,8 @@ func _fire_foam_dart() -> void:
 	_car.get_parent().add_child(dart)
 	dart.global_transform = _socket.global_transform
 	dart.global_position += -_car.global_transform.basis.z * 1.4
+	AudioManager.play("shoot", 0.08, -2.0)
+	ImpactFX.burst(_car.get_parent(), dart.global_position, Color(1.0, 0.6, 0.15), 5, 0.9, 0.2)
 
 
 func _fire_shockwave() -> void:
@@ -173,6 +175,9 @@ func _fire_shockwave() -> void:
 	tween.tween_property(sphere_inst, "scale", Vector3(radius, radius * 0.45, radius), 0.32)
 	tween.parallel().tween_property(mat, "albedo_color:a", 0.0, 0.32)
 	tween.tween_callback(sphere_inst.queue_free)
+	AudioManager.play("shockwave", 0.05, -2.0)
+	ImpactFX.burst(_car.get_parent(), _car.global_position + Vector3(0, 0.5, 0), Color(0.2, 0.85, 1.0), 10, 2.4, 0.35)
+	_car.add_camera_shake(0.18)
 
 
 func _drop_brick_mine() -> void:
@@ -197,3 +202,4 @@ func _drop_brick_mine() -> void:
 
 	_car.get_parent().add_child(mine)
 	mine.global_position = _car.global_position + _car.global_transform.basis.z * 2.1 + Vector3(0, 0.25, 0)
+	AudioManager.play("mine", 0.1, -4.0)

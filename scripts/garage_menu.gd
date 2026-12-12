@@ -175,6 +175,8 @@ func _select_pilot(pilot: PilotData) -> void:
 func _on_equip_pilot_pressed() -> void:
 	if _selected_pilot != null:
 		GameManager.equip_pilot(_selected_pilot)
+		AudioManager.play("equip", 0.05, -2.0)
+		_pulse_control(btn_equip_pilot)
 		_refresh_pilot_list()
 		_select_pilot(_selected_pilot)
 		_update_3d_preview(_selected_car)
@@ -197,6 +199,8 @@ func _update_pity_label() -> void:
 func _on_equip_pressed() -> void:
 	if _selected_car != null:
 		GameManager.equip_car(_selected_car)
+		AudioManager.play("equip", 0.05, -2.0)
+		_pulse_control(btn_equip)
 		_refresh_car_list()
 		_select_car(_selected_car)
 		_update_equipped_summary()
@@ -216,35 +220,71 @@ func _do_gacha(amount: int) -> void:
 	for child: Node in gacha_results_list.get_children():
 		child.queue_free()
 
+	var is_ssr: bool = false
+	var has_level_up: bool = false
 	for item: Dictionary in results:
 		var dup: bool = item["is_duplicate"]
 		var new_lvl: int = int(item.get("new_level", 1))
-		var lbl: Label = Label.new()
+		var rarity: int = 0
+		var item_name: String = ""
 		if _gacha_mode_pilots:
 			var pilot: PilotData = item["pilot"]
-			lbl.text = "[%s] %s%s" % [
-				_get_rarity_name(pilot.rarity),
-				pilot.pilot_name,
-				" (Lv.%d +25 Fichas)" % new_lvl if dup else " (NOVO!)"
-			]
-			lbl.modulate = _get_rarity_color(pilot.rarity)
+			rarity = int(pilot.rarity)
+			item_name = pilot.pilot_name
 		else:
 			var car: CarData = item["car"]
-			lbl.text = "[%s] %s%s" % [
-				_get_rarity_name(car.rarity),
-				car.car_name,
-				" (Lv.%d +25 Fichas)" % new_lvl if dup else " (NOVO!)"
-			]
-			lbl.modulate = _get_rarity_color(car.rarity)
+			rarity = int(car.rarity)
+			item_name = car.car_name
+
+		var lbl: Label = Label.new()
+		lbl.text = "[%s] %s%s" % [
+			_get_rarity_name(rarity),
+			item_name,
+			" (Lv.%d +25 Fichas)" % new_lvl if dup else " (NOVO!)"
+		]
+		lbl.modulate = _get_rarity_color(rarity)
 		gacha_results_list.add_child(lbl)
 
-	gacha_popup.visible = true
+		if rarity == 2:
+			is_ssr = true
+			lbl.modulate = Color(2.0, 2.0, 2.0, 1.0)
+			var glow: Tween = create_tween()
+			glow.tween_property(lbl, "modulate", _get_rarity_color(rarity), 0.55)
+		if dup:
+			has_level_up = true
+
+	AudioManager.play("gacha", 0.05, -2.0)
+	if is_ssr:
+		AudioManager.play("gacha_ssr", 0.02)
+	elif has_level_up:
+		AudioManager.play("level_up", 0.06, -2.0)
+
+	_show_gacha_popup(is_ssr)
 	_update_pity_label()
 	_refresh_car_list()
 	_refresh_pilot_list()
 	_select_car(_selected_car)
 	_select_pilot(_selected_pilot)
 	_update_equipped_summary()
+
+
+func _show_gacha_popup(is_ssr: bool) -> void:
+	gacha_popup.visible = true
+	gacha_popup.pivot_offset = gacha_popup.size * 0.5
+	gacha_popup.scale = Vector2(0.82, 0.82)
+	gacha_popup.self_modulate = Color(1.0, 0.95, 0.55) if is_ssr else Color.WHITE
+	var tween: Tween = create_tween()
+	tween.tween_property(gacha_popup, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(gacha_popup, "self_modulate", Color.WHITE, 0.7)
+
+
+func _pulse_control(control: Control) -> void:
+	if control == null:
+		return
+	control.pivot_offset = control.size * 0.5
+	var tween: Tween = create_tween()
+	tween.tween_property(control, "scale", Vector2(1.08, 1.08), 0.08)
+	tween.tween_property(control, "scale", Vector2.ONE, 0.16)
 
 
 func _on_reset_save_pressed() -> void:
