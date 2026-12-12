@@ -29,9 +29,14 @@ const TOY_CAR_SCENE: PackedScene = preload("res://scenes/toy_car.tscn")
 @onready var passive_desc_label: Label = $MarginContainer/VBox/MainContent/SidePanel/PilotsTab/PassiveDescLabel
 @onready var btn_equip_pilot: Button = $MarginContainer/VBox/MainContent/SidePanel/PilotsTab/BtnEquipPilot
 
+@onready var btn_banner_featured: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch/BtnBannerFeatured
 @onready var btn_banner_cars: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch/BtnBannerCars
 @onready var btn_banner_pilots: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch/BtnBannerPilots
-@onready var banner_title: Label = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerTitle
+@onready var banner_card: PanelContainer = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerCard
+@onready var banner_title: Label = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerCard/VBox/BannerTitle
+@onready var banner_theme: Label = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerCard/VBox/BannerTheme
+@onready var featured_label: Label = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerCard/VBox/FeaturedLabel
+@onready var pool_label: Label = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerCard/VBox/PoolLabel
 @onready var pity_label: Label = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/PityLabel
 @onready var btn_pull_1: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull1
 @onready var btn_pull_5: Button = $MarginContainer/VBox/MainContent/SidePanel/GachaTab/BtnPull5
@@ -45,8 +50,13 @@ const TOY_CAR_SCENE: PackedScene = preload("res://scenes/toy_car.tscn")
 
 var _selected_car: CarData
 var _selected_pilot: PilotData
-var _preview_car: ToyCar
+var _preview_nodes: Array[Node3D] = []
+var _preview_key: String = ""
+var _current_tab: int = 0
+var _banner_mode: String = "both"
 var _gacha_mode_pilots: bool = false
+var _banners: Array[Dictionary] = []
+var _active_banner: int = 0
 
 
 func _ready() -> void:
@@ -61,8 +71,9 @@ func _ready() -> void:
 
 	btn_equip.pressed.connect(_on_equip_pressed)
 	btn_equip_pilot.pressed.connect(_on_equip_pilot_pressed)
-	btn_banner_cars.pressed.connect(func() -> void: _set_gacha_mode(false))
-	btn_banner_pilots.pressed.connect(func() -> void: _set_gacha_mode(true))
+	btn_banner_featured.pressed.connect(func() -> void: _set_banner(0))
+	btn_banner_cars.pressed.connect(func() -> void: _set_banner(1))
+	btn_banner_pilots.pressed.connect(func() -> void: _set_banner(2))
 	btn_pull_1.pressed.connect(func() -> void: _do_gacha(1))
 	btn_pull_5.pressed.connect(func() -> void: _do_gacha(10))
 	btn_close_popup.pressed.connect(func() -> void: gacha_popup.visible = false)
@@ -73,7 +84,8 @@ func _ready() -> void:
 
 	_selected_car = GameManager.equipped_car
 	_selected_pilot = GameManager.equipped_pilot
-	_set_gacha_mode(false)
+	_build_banners()
+	_set_banner(0)
 	_switch_tab(0)
 	_refresh_car_list()
 	_refresh_pilot_list()
@@ -91,9 +103,20 @@ func _on_coins_changed(new_coins: int) -> void:
 
 
 func _switch_tab(idx: int) -> void:
+	_current_tab = idx
 	garage_tab.visible = idx == 0
 	pilots_tab.visible = idx == 1
 	gacha_tab.visible = idx == 2
+	_refresh_preview()
+
+
+func _refresh_preview() -> void:
+	if _current_tab == 1:
+		_update_pilot_preview(_selected_pilot)
+	elif _current_tab == 2:
+		_update_banner_preview()
+	elif _current_tab == 0:
+		_update_3d_preview(_selected_car)
 
 
 func _refresh_car_list() -> void:
@@ -128,18 +151,140 @@ func _select_car(car: CarData) -> void:
 	btn_equip.disabled = not unlocked or GameManager.equipped_car == car
 	btn_equip.text = "EQUIPADO" if GameManager.equipped_car == car else ("EQUIPAR" if unlocked else "BLOQUEADO")
 
-	_update_3d_preview(car)
+	if _current_tab == 0:
+		_update_3d_preview(car)
 
 
 func _update_3d_preview(car: CarData) -> void:
-	if _preview_car != null:
-		_preview_car.queue_free()
-	_preview_car = TOY_CAR_SCENE.instantiate() as ToyCar
-	_preview_car.car_data = car
-	_preview_car.pilot_data = GameManager.equipped_pilot
-	_preview_car.is_showcase = true
-	_preview_car.position = Vector3(0, 0.5, 0)
-	turntable.add_child(_preview_car)
+	if car == null:
+		return
+	var key: String = "car|%s" % car.resource_path
+	if key == _preview_key:
+		return
+	_clear_preview()
+	var toy: ToyCar = _make_car_preview(car)
+	toy.position = Vector3(0, 0.0, 0)
+	_add_preview(toy)
+	_preview_key = key
+
+
+func _update_pilot_preview(pilot: PilotData) -> void:
+	if pilot == null:
+		return
+	var key: String = "pilot|%s" % pilot.resource_path
+	if key == _preview_key:
+		return
+	_clear_preview()
+	var figure: Node3D = _build_pilot_figure(pilot)
+	figure.position = Vector3(0, 0.14, 0)
+	_add_preview(figure)
+	_preview_key = key
+
+
+func _make_car_preview(car: CarData) -> ToyCar:
+	var toy: ToyCar = TOY_CAR_SCENE.instantiate() as ToyCar
+	toy.car_data = car
+	toy.pilot_data = GameManager.equipped_pilot
+	toy.is_showcase = true
+	return toy
+
+
+func _add_preview(node: Node3D) -> void:
+	turntable.add_child(node)
+	_preview_nodes.append(node)
+
+
+func _clear_preview() -> void:
+	for node: Node3D in _preview_nodes:
+		if is_instance_valid(node):
+			if node.get_parent() == turntable:
+				turntable.remove_child(node)
+			node.queue_free()
+	_preview_nodes.clear()
+	_preview_key = ""
+
+
+func _build_pilot_figure(pilot: PilotData) -> Node3D:
+	var root: Node3D = Node3D.new()
+	root.name = "PilotPreview"
+	root.scale = Vector3(0.9, 0.9, 0.9)
+
+	var suit: StandardMaterial3D = _plastic_mat(pilot.visor_color, 0.22)
+	var helmet: StandardMaterial3D = _plastic_mat(pilot.helmet_color, 0.1)
+	var dark: StandardMaterial3D = _plastic_mat(Color(0.14, 0.15, 0.2, 1.0), 0.4)
+	var glass: StandardMaterial3D = _plastic_mat(pilot.helmet_color.darkened(0.72), 0.06)
+	glass.emission_enabled = true
+	glass.emission = pilot.visor_color.darkened(0.2)
+	glass.emission_energy_multiplier = 0.5
+
+	_add_cylinder(root, 0.95, 0.08, Vector3(0, -0.12, 0), dark)
+	_add_box(root, Vector3(0.34, 0.16, 0.46), Vector3(-0.18, 0.1, 0.02), dark)
+	_add_box(root, Vector3(0.34, 0.16, 0.46), Vector3(0.18, 0.1, 0.02), dark)
+	_add_box(root, Vector3(0.28, 0.5, 0.32), Vector3(-0.18, 0.42, 0), dark)
+	_add_box(root, Vector3(0.28, 0.5, 0.32), Vector3(0.18, 0.42, 0), dark)
+	_add_box(root, Vector3(0.78, 0.7, 0.5), Vector3(0, 1.0, 0), suit)
+	_add_box(root, Vector3(0.8, 0.12, 0.52), Vector3(0, 0.68, 0), dark)
+	_add_box(root, Vector3(0.26, 0.26, 0.06), Vector3(0, 1.06, 0.27), helmet)
+
+	var arm_left: MeshInstance3D = _add_box(root, Vector3(0.2, 0.58, 0.26), Vector3(-0.5, 0.98, 0), suit)
+	arm_left.rotation.z = 0.16
+	var arm_right: MeshInstance3D = _add_box(root, Vector3(0.2, 0.58, 0.26), Vector3(0.5, 0.98, 0), suit)
+	arm_right.rotation.z = -0.16
+	_add_sphere(root, 0.13, Vector3(-0.55, 0.66, 0), dark)
+	_add_sphere(root, 0.13, Vector3(0.55, 0.66, 0), dark)
+
+	_add_sphere(root, 0.38, Vector3(0, 1.6, 0), helmet)
+	_add_box(root, Vector3(0.46, 0.17, 0.14), Vector3(0, 1.62, 0.33), glass)
+	_add_box(root, Vector3(0.08, 0.2, 0.5), Vector3(0, 1.98, 0), helmet)
+
+	return root
+
+
+func _plastic_mat(color: Color, roughness: float) -> StandardMaterial3D:
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = roughness
+	mat.metallic = 0.1
+	mat.clearcoat_enabled = true
+	mat.clearcoat = 0.8
+	mat.clearcoat_roughness = 0.08
+	return mat
+
+
+func _add_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mesh_inst: MeshInstance3D = MeshInstance3D.new()
+	var box: BoxMesh = BoxMesh.new()
+	box.size = size
+	box.material = mat
+	mesh_inst.mesh = box
+	mesh_inst.position = pos
+	parent.add_child(mesh_inst)
+	return mesh_inst
+
+
+func _add_sphere(parent: Node3D, radius: float, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mesh_inst: MeshInstance3D = MeshInstance3D.new()
+	var sph: SphereMesh = SphereMesh.new()
+	sph.radius = radius
+	sph.height = radius * 2.0
+	sph.material = mat
+	mesh_inst.mesh = sph
+	mesh_inst.position = pos
+	parent.add_child(mesh_inst)
+	return mesh_inst
+
+
+func _add_cylinder(parent: Node3D, radius: float, height: float, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mesh_inst: MeshInstance3D = MeshInstance3D.new()
+	var cyl: CylinderMesh = CylinderMesh.new()
+	cyl.top_radius = radius
+	cyl.bottom_radius = radius
+	cyl.height = height
+	cyl.material = mat
+	mesh_inst.mesh = cyl
+	mesh_inst.position = pos
+	parent.add_child(mesh_inst)
+	return mesh_inst
 
 
 func _refresh_pilot_list() -> void:
@@ -171,6 +316,9 @@ func _select_pilot(pilot: PilotData) -> void:
 	btn_equip_pilot.disabled = not unlocked or GameManager.equipped_pilot == pilot
 	btn_equip_pilot.text = "EQUIPADO" if GameManager.equipped_pilot == pilot else ("EQUIPAR" if unlocked else "BLOQUEADO")
 
+	if _current_tab == 1:
+		_update_pilot_preview(pilot)
+
 
 func _on_equip_pilot_pressed() -> void:
 	if _selected_pilot != null:
@@ -179,19 +327,146 @@ func _on_equip_pilot_pressed() -> void:
 		_pulse_control(btn_equip_pilot)
 		_refresh_pilot_list()
 		_select_pilot(_selected_pilot)
-		_update_3d_preview(_selected_car)
+		_refresh_preview()
 		_update_equipped_summary()
 
 
-func _set_gacha_mode(pilots: bool) -> void:
-	_gacha_mode_pilots = pilots
-	banner_title.text = "Pilotos - Serie 1" if pilots else "Caixa de Brinquedos - Serie 1"
-	btn_banner_cars.disabled = not pilots
-	btn_banner_pilots.disabled = pilots
+func _build_banners() -> void:
+	_banners = [
+		{
+			"name": "Destaque SSR",
+			"theme": "Lendas da Garagem",
+			"mode": "both",
+			"car": _find_car("Brick Tank"),
+			"pilot": _find_pilot("Commander Apex"),
+			"pool": "Brick Tank [SSR] + Commander Apex [SSR]",
+		},
+		{
+			"name": "Carros em Destaque",
+			"theme": "Maquinas de Brinquedo",
+			"mode": "car",
+			"car": _find_car("Brick Tank"),
+			"pool": "Brick Tank [SSR] + carros da Serie 1",
+		},
+		{
+			"name": "Pilotos Serie 1",
+			"theme": "Herois da Pista",
+			"mode": "pilot",
+			"pilot": _find_pilot("Commander Apex"),
+			"pool": "Commander Apex [SSR] + pilotos da Serie 1",
+		},
+	]
+
+
+func _find_pilot(pilot_name: String) -> PilotData:
+	for pilot: PilotData in GameManager.all_pilots:
+		if pilot.pilot_name == pilot_name:
+			return pilot
+	return GameManager.all_pilots[0] if not GameManager.all_pilots.is_empty() else null
+
+
+func _find_car(car_name: String) -> CarData:
+	for car: CarData in GameManager.all_cars:
+		if car.car_name == car_name:
+			return car
+	return GameManager.all_cars[0] if not GameManager.all_cars.is_empty() else null
+
+
+func _set_banner(idx: int) -> void:
+	if _banners.is_empty():
+		return
+	_active_banner = clampi(idx, 0, _banners.size() - 1)
+	var banner: Dictionary = _banners[_active_banner]
+	_banner_mode = str(banner.get("mode", "car"))
+	_gacha_mode_pilots = _banner_mode == "pilot"
+
+	banner_title.text = str(banner["name"])
+	banner_theme.text = str(banner["theme"])
+	pool_label.text = "Pool: %s" % str(banner.get("pool", "-"))
+
+	var names: PackedStringArray = PackedStringArray()
+	var best_rarity: int = -1
+	var car: CarData = banner.get("car") as CarData
+	if car != null:
+		names.append("%s [%s]" % [car.car_name, _get_rarity_name(car.rarity)])
+		best_rarity = maxi(best_rarity, int(car.rarity))
+	var pilot: PilotData = banner.get("pilot") as PilotData
+	if pilot != null:
+		names.append("%s [%s]" % [pilot.pilot_name, _get_rarity_name(pilot.rarity)])
+		best_rarity = maxi(best_rarity, int(pilot.rarity))
+
+	featured_label.text = "Destaque: %s" % ", ".join(names)
+	if best_rarity >= 0:
+		featured_label.modulate = _get_rarity_color(best_rarity)
+		_apply_banner_card_style(best_rarity)
+
 	_update_pity_label()
+	_update_banner_buttons()
+	if _current_tab == 2:
+		_update_banner_preview()
+
+
+func _apply_banner_card_style(rarity: int) -> void:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = Color(0.07, 0.08, 0.11, 0.92)
+	style.border_width_left = 4
+	style.border_width_top = 1
+	style.border_width_right = 1
+	style.border_width_bottom = 1
+	style.border_color = _get_rarity_color(rarity)
+	style.corner_radius_top_left = 8
+	style.corner_radius_top_right = 8
+	style.corner_radius_bottom_right = 8
+	style.corner_radius_bottom_left = 8
+	style.content_margin_left = 12.0
+	style.content_margin_top = 10.0
+	style.content_margin_right = 12.0
+	style.content_margin_bottom = 10.0
+	banner_card.add_theme_stylebox_override("panel", style)
+
+
+func _update_banner_buttons() -> void:
+	var buttons: Array[Button] = [btn_banner_featured, btn_banner_cars, btn_banner_pilots]
+	for i: int in buttons.size():
+		buttons[i].modulate = Color(1.0, 0.82, 0.25, 1.0) if i == _active_banner else Color(0.8, 0.85, 0.95, 1.0)
+
+
+func _update_banner_preview() -> void:
+	if _banners.is_empty():
+		return
+	var banner: Dictionary = _banners[_active_banner]
+	var car: CarData = banner.get("car") as CarData
+	var pilot: PilotData = banner.get("pilot") as PilotData
+	if car != null and pilot != null:
+		_show_banner_combo(car, pilot)
+	elif car != null:
+		_update_3d_preview(car)
+	elif pilot != null:
+		_update_pilot_preview(pilot)
+
+
+func _show_banner_combo(car: CarData, pilot: PilotData) -> void:
+	var key: String = "combo|%s|%s" % [car.resource_path, pilot.resource_path]
+	if key == _preview_key:
+		return
+	_clear_preview()
+	var toy: ToyCar = _make_car_preview(car)
+	toy.position = Vector3(-0.9, 0.0, -0.1)
+	_add_preview(toy)
+	var figure: Node3D = _build_pilot_figure(pilot)
+	figure.scale = Vector3(0.5, 0.5, 0.5)
+	figure.position = Vector3(1.25, 0.08, 0.2)
+	_add_preview(figure)
+	_preview_key = key
 
 
 func _update_pity_label() -> void:
+	if _banner_mode == "both":
+		pity_label.text = "Pity SSR: Carros %d/%d | Pilotos %d/%d" % [
+			GameManager.car_pity, GameManager.PITY_MAX,
+			GameManager.pilot_pity, GameManager.PITY_MAX
+		]
+		return
 	var current_pity: int = GameManager.pilot_pity if _gacha_mode_pilots else GameManager.car_pity
 	pity_label.text = "Pity SSR: %d / %d" % [current_pity, GameManager.PITY_MAX]
 
@@ -213,7 +488,17 @@ func _update_equipped_summary() -> void:
 
 
 func _do_gacha(amount: int) -> void:
-	var results: Array[Dictionary] = GameManager.pull_pilot_gacha(amount) if _gacha_mode_pilots else GameManager.pull_car_gacha(amount)
+	var results: Array[Dictionary] = []
+	if _banner_mode == "both":
+		if GameManager.coins < amount * 150:
+			return
+		var car_pulls: int = int(ceil(float(amount) / 2.0))
+		results.append_array(GameManager.pull_car_gacha(car_pulls))
+		results.append_array(GameManager.pull_pilot_gacha(amount - car_pulls))
+	elif _gacha_mode_pilots:
+		results = GameManager.pull_pilot_gacha(amount)
+	else:
+		results = GameManager.pull_car_gacha(amount)
 	if results.is_empty():
 		return
 
@@ -227,14 +512,14 @@ func _do_gacha(amount: int) -> void:
 		var new_lvl: int = int(item.get("new_level", 1))
 		var rarity: int = 0
 		var item_name: String = ""
-		if _gacha_mode_pilots:
-			var pilot: PilotData = item["pilot"]
-			rarity = int(pilot.rarity)
-			item_name = pilot.pilot_name
+		var pilot_result: PilotData = item.get("pilot") as PilotData
+		if pilot_result != null:
+			rarity = int(pilot_result.rarity)
+			item_name = pilot_result.pilot_name
 		else:
-			var car: CarData = item["car"]
-			rarity = int(car.rarity)
-			item_name = car.car_name
+			var car_result: CarData = item.get("car") as CarData
+			rarity = int(car_result.rarity)
+			item_name = car_result.car_name
 
 		var lbl: Label = Label.new()
 		lbl.text = "[%s] %s%s" % [

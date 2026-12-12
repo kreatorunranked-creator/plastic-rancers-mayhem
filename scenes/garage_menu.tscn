@@ -243,21 +243,51 @@ theme_override_constants/separation = 14
 layout_mode = 2
 theme_override_constants/separation = 8
 
+[node name="BtnBannerFeatured" type="Button" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Destaque"
+
 [node name="BtnBannerCars" type="Button" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Banner Carros"
+text = "Carros"
 
 [node name="BtnBannerPilots" type="Button" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerSwitch"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Banner Pilotos"
+text = "Pilotos"
 
-[node name="BannerTitle" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab"]
+[node name="BannerCard" type="PanelContainer" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_Panel")
+
+[node name="VBox" type="VBoxContainer" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BannerTitle" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerCard/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.2, 1)
 theme_override_font_sizes/font_size = 20
-text = "Caixa de Brinquedos - Serie 1"
+text = "Destaque SSR"
+
+[node name="BannerTheme" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.78, 0.88, 1)
+theme_override_font_sizes/font_size = 14
+text = "Lendas da Garagem"
+
+[node name="FeaturedLabel" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerCard/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "Destaque: Commander Apex [SSR]"
+
+[node name="PoolLabel" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab/BannerCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.75, 0.86, 1)
+theme_override_font_sizes/font_size = 13
+text = "Pool: Brick Tank [SSR] + Commander Apex [SSR]"
 
 [node name="RatesLabel" type="Label" parent="MarginContainer/VBox/MainContent/SidePanel/GachaTab"]
 layout_mode = 2

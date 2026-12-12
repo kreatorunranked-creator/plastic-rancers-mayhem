@@ -30,6 +30,10 @@ func can_fire() -> bool:
 	return _cooldown_timer <= 0.0 and _car != null and _car.controls_enabled
 
 
+func get_weapon_type() -> CarData.WeaponType:
+	return _weapon_type
+
+
 func fire() -> bool:
 	if not can_fire():
 		return false
@@ -66,7 +70,8 @@ func _build_weapon_mesh() -> void:
 		child.queue_free()
 
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.roughness = 0.25
+	mat.metallic = 0.2
+	mat.roughness = 0.14
 
 	match _weapon_type:
 		CarData.WeaponType.FOAM_DART:
@@ -195,7 +200,10 @@ func _drop_brick_mine() -> void:
 	box.size = Vector3(1.0, 0.4, 1.0)
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.albedo_color = Color(0.95, 0.2, 0.25, 1.0)
-	mat.roughness = 0.2
+	mat.metallic = 0.15
+	mat.roughness = 0.16
+	mat.clearcoat_enabled = true
+	mat.clearcoat = 0.6
 	box.material = mat
 	mesh_inst.mesh = box
 	mine.add_child(mesh_inst)
